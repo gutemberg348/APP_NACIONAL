@@ -14,7 +14,7 @@ SMTP_SECURE=false
 SMTP_USER=seu-email@dominio.com
 SMTP_PASSWORD="senha-ou-senha-de-aplicativo"
 SMTP_FROM_EMAIL=seu-email@dominio.com
-SMTP_FROM_NAME="Sócio Esporte"
+SMTP_FROM_NAME="Sócio Canário"
 PASSWORD_RESET_PUBLIC_URL=https://seu-app.com/reset-password
 PASSWORD_RESET_TTL_MINUTES=15
 MAIL_DATA_SECRET=segredo-aleatorio-exclusivo-com-pelo-menos-64-caracteres
@@ -25,7 +25,7 @@ MAIL_WORKER_INTERVAL_MS=3000
 
 `npm run setup` prepara um `MAIL_DATA_SECRET` aleatório sem alterar credenciais existentes ou habilitar o envio. O segredo cifra a fila de emails e precisa ser estável entre reinicializações e instâncias da API. Reinicie a API após alterar o ambiente. Com SMTP desabilitado, a recuperação informa indisponibilidade sem consultar a existência da conta.
 
-`PASSWORD_RESET_PUBLIC_URL` precisa apontar para a **aplicação web**, não para a API. No celular, `localhost` aponta para o próprio aparelho: use a URL pública ou o IP de rede do computador com a versão web aberta. Em produção, HTTPS é obrigatório. A hospedagem estática precisa reescrever `/reset-password`, `/admin` e `/app` para `index.html`. A redefinição funciona no navegador do email; o aplicativo também reconhece `nacional://reset-password#token=...&portal=app`, caso o domínio seja configurado para abrir links no app. Não há associação automática de domínio universal configurada nesta entrega.
+`PASSWORD_RESET_PUBLIC_URL` precisa apontar para a **aplicação web**, não para a API. No celular, `localhost` aponta para o próprio aparelho: use a URL pública ou o IP de rede do computador com a versão web aberta. Em produção, HTTPS é obrigatório. A hospedagem estática precisa reescrever `/reset-password`, `/admin` e `/app` para `index.html`. A redefinição funciona no navegador do email; o aplicativo também reconhece `sociocanario://reset-password#token=...&portal=app`, caso o domínio seja configurado para abrir links no app. Não há associação automática de domínio universal configurada nesta entrega.
 
 ### Segurança e processamento
 

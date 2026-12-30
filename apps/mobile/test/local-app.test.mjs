@@ -3,12 +3,34 @@ import assert from 'node:assert/strict';
 import { mkdtemp, mkdir, readFile, writeFile, rm, rmdir, symlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, join, relative, resolve } from 'node:path';
+import { createRequire } from 'node:module';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { resolveBuildSettings, buildChildEnv, invalidateAndroidAutolinking, parseRequirements, prepareSigning, verifyAndroidApk } from '../../../scripts/local-app.mjs';
 
 const brands = { esporte: { appName: 'Sócio Esporte' }, nacional: { appName: 'Sócio Canário' } };
-const defaults = { EXPO_PUBLIC_API_URL: 'https://api.esportedepatos.com.br/v1', EXPO_PUBLIC_CLUB: 'esporte', EXPO_PUBLIC_TENANT_SLUG: 'nacional-patos' };
+const defaults = { EXPO_PUBLIC_API_URL: 'https://api.nacional.test/v1', EXPO_PUBLIC_CLUB: 'nacional', EXPO_PUBLIC_TENANT_SLUG: 'nacional-patos' };
+const require = createRequire(import.meta.url);
+
+test('the Expo and EAS configuration release the Nacional identity', () => {
+  const config = require('../app.json').expo;
+  const resolveExpo = require('../app.config.js');
+  const eas = require('../eas.json');
+  const result = resolveExpo({ config });
+  assert.equal(config.name, 'Nacional de Patos');
+  assert.equal(result.ios.infoPlist.CFBundleDisplayName, config.name);
+  assert.equal(result.extra.clubId, 'nacional');
+  assert.equal(result.icon, './assets/launcher/nacional.png');
+  assert.equal(result.web.favicon, result.icon);
+  assert.equal(result.android.adaptiveIcon.backgroundColor, '#05110b');
+  assert.equal(result.scheme, 'sociocanario');
+  assert.equal(result.android.package, 'br.com.nacional.sociocanario');
+  assert.equal(result.ios.bundleIdentifier, result.android.package);
+  assert.notEqual(result.extra.eas?.projectId, '817898fb-79f0-40a6-bb6f-fdbb0b3e2199');
+  assert.notEqual(eas.submit.production.ios?.ascAppId, '6843010288');
+  assert.equal(eas.build.production.env.EXPO_PUBLIC_CLUB, 'nacional');
+  assert.equal(eas.build.production.environment, 'production');
+});
 
 test('package changes invalidate the generated React Native config without removing native files', async t => {
   const temporary = await mkdtemp(join(tmpdir(), 'nacional-autolinking-'));
@@ -79,7 +101,7 @@ test('installed app resolves public build settings with explicit precedence and 
   assert.equal(build.publicEnv.EXPO_PUBLIC_API_HOST_MODE, 'configured');
   assert.equal(build.publicEnv.EXPO_PUBLIC_DEMO_MODE, 'false');
   assert.equal(build.settings.DATABASE_URL, undefined);
-  for (const url of ['http://api.example.com/v1', 'https://localhost/v1', 'https://127.0.0.1/v1', 'https://[::1]/v1', 'https://user:password@example.com/v1', 'https://api.example.com/v1?key=secret', 'https://api.example.com/v1#secret', 'https://api.example.com']) {
+  for (const url of ['http://api.example.com/v1', 'https://localhost/v1', 'https://127.0.0.1/v1', 'https://[::1]/v1', 'https://user:password@example.com/v1', 'https://api.example.com/v1?key=secret', 'https://api.example.com/v1#secret', 'https://api.example.com', 'https://api.nacional.example/v1', 'https://api.esportedepatos.com.br/v1', 'https://api-esporte.testes-techcode.shop/v1']) {
     assert.throws(() => resolveBuildSettings([defaults, { EXPO_PUBLIC_API_URL: url }], brands), /HTTPS/);
   }
   assert.throws(() => resolveBuildSettings([defaults, { EXPO_PUBLIC_CLUB: 'unknown' }], brands), /clube/);
@@ -125,14 +147,16 @@ test('local signing is generated once, survives future builds and refuses partia
 });
 
 test('plan mode performs no key generation, native prebuild or Gradle invocation', () => {
-  const result = spawnSync(process.execPath, [fileURLToPath(new URL('../../../scripts/local-app.mjs', import.meta.url)), '--plan'], { encoding: 'utf8', env: { ...process.env, EXPO_PUBLIC_API_URL: defaults.EXPO_PUBLIC_API_URL, EXPO_PUBLIC_CLUB: 'esporte', EXPO_PUBLIC_TENANT_SLUG: 'nacional-patos', ANDROID_SDK_ROOT: join(tmpdir(), 'missing-local-app-sdk'), ANDROID_JAVA_HOME: join(tmpdir(), 'missing-local-app-jdk') } });
+  const result = spawnSync(process.execPath, [fileURLToPath(new URL('../../../scripts/local-app.mjs', import.meta.url)), '--plan'], { encoding: 'utf8', env: { ...process.env, EXPO_PUBLIC_API_URL: defaults.EXPO_PUBLIC_API_URL, EXPO_PUBLIC_CLUB: 'nacional', EXPO_PUBLIC_TENANT_SLUG: 'nacional-patos', ANDROID_SDK_ROOT: join(tmpdir(), 'missing-local-app-sdk'), ANDROID_JAVA_HOME: join(tmpdir(), 'missing-local-app-jdk') } });
   assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /App: Nacional de Patos/);
+  assert.match(result.stdout, /dist[\\/]android[\\/]nacional-de-patos-release\.apk/);
   assert.match(result.stdout, /Nenhuma etapa de geração foi executada/);
   assert.match(result.stdout, /:app:assembleRelease/);
   assert.doesNotMatch(result.stdout, /BUILD SUCCESSFUL|Chave Android criada/);
   const bundle = spawnSync(process.execPath, [fileURLToPath(new URL('../../../scripts/local-app.mjs', import.meta.url)), '--aab', '--plan'], { encoding: 'utf8', env: { ...process.env, ...defaults } });
   assert.equal(bundle.status, 0, bundle.stderr);
-  assert.match(bundle.stdout, /Pacote Android: vl\.esporte/);
-  assert.match(bundle.stdout, /dist[\\/]android[\\/]vl\.esporte\.aab/);
+  assert.match(bundle.stdout, /Pacote Android: br\.com\.nacional\.sociocanario/);
+  assert.match(bundle.stdout, /dist[\\/]android[\\/]br\.com\.nacional\.sociocanario\.aab/);
   assert.match(bundle.stdout, /:app:bundleRelease/);
 });

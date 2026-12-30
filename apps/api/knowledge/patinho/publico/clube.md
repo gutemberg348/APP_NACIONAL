@@ -1,10 +1,12 @@
-# Esporte Clube de Patos
+# Nacional de Patos
 
-O aplicativo Sócio Esporte reúne os serviços do Esporte Clube de Patos, de Patos, na Paraíba. O clube é conhecido como Patinho Terror. A área Fan Zone chama seus pontos de Pontos Zezito.
+O aplicativo Sócio Canário reúne os serviços do Nacional de Patos, de Patos, na Paraíba. O clube é conhecido como Canário do Sertão. A área Fan Zone chama seus pontos de Pontos do Naça.
 
 ## Ingressos
 
 Entre no app e abra a Central de Ingressos pela tela Início. Escolha a partida publicada, o setor, os ingressos e as opções exibidas no pedido. Conclua o pagamento no próprio app. O código de entrada fica em Meus ingressos após a emissão. Apresente o QR ou código de barras exibido no ingresso na portaria. Preços, disponibilidade e horários valem conforme aparecem na partida e no pedido.
+
+No Canário, o botão Comprar leva ao formulário de ingressos dentro da conversa. O torcedor escolhe o setor e até quatro ingressos. A conta é necessária para revisar valores e confirmar a reserva. Documentos são preenchidos apenas no formulário de compra. Depois da reserva, use a forma de pagamento exibida e acompanhe o pedido em Meus ingressos.
 
 ## Planos de sócio e carteira
 
@@ -12,7 +14,7 @@ Em Seja sócio ou Meu plano, confira os planos publicados, o período, os valore
 
 ## Loja e notícias
 
-Em Loja, escolha o produto e a variação, ajuste a quantidade e confira as opções de entrega ou retirada disponíveis ao fechar o pedido. O valor do frete é confirmado na finalização da compra. Em Notícias, abra a matéria completa pelo botão Ver mais.
+Na Loja, busque pelo nome, categoria, descrição ou tamanho e escolha a variação antes de adicionar ao carrinho. O Canário pode abrir produtos publicados no catálogo. Confira as opções de entrega ou retirada ao fechar o pedido. O valor do frete é confirmado na finalização da compra. Em Notícias, abra a matéria completa pelo botão Ver mais.
 
 ## Conta e pagamentos
 

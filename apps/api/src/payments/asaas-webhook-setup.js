@@ -10,7 +10,7 @@ export async function configureAsaasWebhook(api, settings) {
   if (settings.PAYMENT_MODE !== 'asaas') throw new Error('Habilite PAYMENT_MODE=asaas antes de configurar o webhook.');
   const url = z.url().parse(settings.ASAAS_WEBHOOK_URL), email = z.email().parse(settings.ASAAS_WEBHOOK_EMAIL);
   if (new URL(url).protocol !== 'https:' || new URL(url).pathname !== '/v1/payments/webhook') throw new Error('ASAAS_WEBHOOK_URL deve ser HTTPS e terminar em /v1/payments/webhook.');
-  const name = `SocioEsporte-${settings.ASAAS_ENVIRONMENT}`;
+  const name = `SocioCanario-${settings.ASAAS_ENVIRONMENT}`;
   const list = await api.request('/webhooks?limit=100');
   if (list.hasMore) throw new Error('Consulte os webhooks existentes antes de provisionar outra configuração.');
   const matches = (list.data || []).filter((row) => row.name === name || row.url === url);

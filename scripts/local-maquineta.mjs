@@ -9,7 +9,7 @@ import { prepareSigning, resolveBuildSettings, verifyAndroidApk } from './local-
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const project = join(root, 'apps/maquineta');
-const packageId = 'br.com.esporte.bilheteria.smart';
+const packageId = 'br.com.nacional.bilheteria.smart';
 const require = createRequire(import.meta.url);
 const { values } = parseArgs({ options: { check: { type: 'boolean' }, plan: { type: 'boolean' } } });
 const sources = [];
@@ -17,9 +17,9 @@ for (const name of ['.env.production.example', '.env.production', '.env.android.
   try { sources.push(parseEnv(await readFile(join(root, 'apps/mobile', name), 'utf8'))); }
   catch (error) { if (error.code !== 'ENOENT') throw error; }
 }
-const { settings, publicEnv } = resolveBuildSettings([...sources, process.env], JSON.parse(await readFile(join(root, 'packages/shared/brands.json'), 'utf8')));
+const { settings, publicEnv } = resolveBuildSettings([...sources, process.env], JSON.parse(await readFile(join(root, 'packages/shared/brands.json'), 'utf8')), { allowUnconfigured: values.plan || values.check });
 const destination = join(root, 'dist/android/bilheteria-moderninha-release.apk');
-console.log('Moderninha Smart · ' + packageId + '\nAPI ' + publicEnv.EXPO_PUBLIC_API_URL + '\n' + destination);
+console.log('Moderninha Smart · ' + packageId + '\nAPI ' + (publicEnv.EXPO_PUBLIC_API_URL || 'a configurar') + '\n' + destination);
 if (values.plan) process.exit(0);
 const sdk = settings.ANDROID_SDK_ROOT || settings.ANDROID_HOME || (process.platform === 'win32' ? join(process.env.LOCALAPPDATA, 'Android/Sdk') : join(homedir(), process.platform === 'darwin' ? 'Library/Android/sdk' : 'Android/Sdk'));
 const jdk = settings.ANDROID_JAVA_HOME || process.env.JAVA_HOME;
@@ -32,7 +32,7 @@ function run(cmd, args, childEnv = env) {
 if (!values.check) {
   // This app owns its signing identity; the mobile keystore never becomes the default.
   const signature = await prepareSigning({ directory: join(root, '.secrets/android', packageId), settings: {}, packageId,
-    generate: async k => run(binary('keytool'), ['-genkeypair','-noprompt','-storetype','PKCS12','-keystore',k.storeFile,'-alias',k.keyAlias,'-keyalg','RSA','-keysize','3072','-validity','10000','-dname','CN=Bilheteria Esporte','-storepass:env','TERMINAL_STORE_PASSWORD','-keypass:env','TERMINAL_STORE_PASSWORD'], { ...env, TERMINAL_STORE_PASSWORD: k.storePassword }) });
+    generate: async k => run(binary('keytool'), ['-genkeypair','-noprompt','-storetype','PKCS12','-keystore',k.storeFile,'-alias',k.keyAlias,'-keyalg','RSA','-keysize','3072','-validity','10000','-dname','CN=Bilheteria Nacional','-storepass:env','TERMINAL_STORE_PASSWORD','-keypass:env','TERMINAL_STORE_PASSWORD'], { ...env, TERMINAL_STORE_PASSWORD: k.storePassword }) });
   Object.assign(env, { TERMINAL_STORE_FILE: signature.storeFile, TERMINAL_STORE_PASSWORD: signature.storePassword, TERMINAL_KEY_ALIAS: signature.keyAlias, TERMINAL_KEY_PASSWORD: signature.keyPassword });
 }
 const wrapper = join(dirname(require.resolve('@react-native/gradle-plugin/package.json')), 'gradle/wrapper/gradle-wrapper.jar');

@@ -36,7 +36,7 @@ test('public news excludes drafts and other clubs and admin edits are versioned'
   t.after(() => web.close());
   await once(web, 'listening');
   for (const news of initial) {
-    assert.ok(news.publishedAt);
+    assert.equal(news.publishedAt, null);
     assert.equal(news.videoUrl, null);
     const cover = await fetch('http://127.0.0.1:' + web.address().port + news.imageUrl);
     assert.equal(cover.status, 200);

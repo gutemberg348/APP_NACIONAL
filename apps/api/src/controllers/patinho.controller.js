@@ -6,6 +6,8 @@ import { createPatinhoService, generatePatinhoCover, patinhoArticleInput } from 
 import { createRateLimiter } from '../http/rate-limit.js';
 import { AppError } from '../lib/errors.js';
 import { clubCatalog } from '../models/match-inventory.js';
+import { ticketModel } from '../models/ticket.model.js';
+import { assistantProducts } from '../models/shop-search.js';
 import { clubDay } from '../lib/business-rules.js';
 import { shopImageService } from '../services/shop-image.service.js';
 import { shopImageUploadSchema } from '../validators/shop-images.js';
@@ -61,7 +63,7 @@ export function createPatinhoController(service) {
       return { data: await service.article(body) };
     },
     cover: async ({ user, body }) => {
-      if (!service.enabled) throw new AppError(503, 'PATINHO_DISABLED', 'O Patinho ainda está sendo preparado.');
+      if (!service.enabled) throw new AppError(503, 'PATINHO_DISABLED', 'O Canário ainda está sendo preparado.');
       const fields = coverInput.parse(body);
       if (!coverBudget(user.id) || !staffBudget('all')) throw new AppError(429, 'PATINHO_IMAGE_LIMIT', 'Aguarde antes de gerar outra capa.');
       const now = Date.now();
@@ -88,19 +90,18 @@ export function createPatinhoController(service) {
 export const patinhoController = createPatinhoController(createPatinhoService({
   apiKey: env.OPENAI_API_KEY,
   model: env.OPENAI_ASSISTANT_MODEL,
-  async publicContext() {
+  async publicContext(messages, admin) {
     const now = new Date();
-    const [articles, matches] = await Promise.all([
+    const [articles, matches, products, plans] = await Promise.all([
       db.newsArticle.findMany({
         where: { tenantSlug: env.TENANT_SLUG, publishedAt: { lte: now } },
         orderBy: { publishedAt: 'desc' }, take: 5, select: { title: true, summary: true },
       }),
-      db.match.findMany({
-        where: { ...clubCatalog(env.TENANT_SLUG), published: true, startsAt: { gt: now } },
-        orderBy: { startsAt: 'asc' }, take: 5,
-        select: { homeTeam: true, awayTeam: true, stadium: true, startsAt: true },
-      }),
+      ticketModel.matches(),
+      admin ? [] : assistantProducts(db, messages),
+      admin ? [] : db.plan.findMany({ where: { active: true }, orderBy: { priceCents: 'asc' }, take: 20,
+        select: { name: true, priceCents: true, durationDays: true } }),
     ]);
-    return `As datas da agenda estão em UTC. Use o fuso America/Fortaleza ao informar horários.\nPróximos jogos publicados: ${JSON.stringify(matches)}\nNotícias publicadas mais recentes: ${JSON.stringify(articles)}`;
+    return { articles, matches, products, plans };
   },
 }));

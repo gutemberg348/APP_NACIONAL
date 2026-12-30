@@ -1,15 +1,14 @@
 {
   "expo": {
-    "name": "Nacional • Sócio Canário",
-    "slug": "socio-esporte",
-    "owner": "guto086",
+    "name": "Nacional de Patos",
+    "slug": "socio-canario",
     "version": "0.2.0",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
-    "scheme": "nacional",
+    "scheme": "sociocanario",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "vl.esporte",
+      "bundleIdentifier": "br.com.nacional.sociocanario",
       "entitlements": {
         "com.apple.developer.applesignin": ["Default"]
       },
@@ -18,7 +17,7 @@
       }
     },
     "android": {
-      "package": "vl.esporte",
+      "package": "br.com.nacional.sociocanario",
       "softwareKeyboardLayoutMode": "resize"
     },
     "web": {
@@ -39,10 +38,7 @@
       "expo-sharing"
     ],
     "extra": {
-      "clubId": "esporte",
-      "eas": {
-        "projectId": "817898fb-79f0-40a6-bb6f-fdbb0b3e2199"
-      }
+      "clubId": "nacional"
     }
   }
 }

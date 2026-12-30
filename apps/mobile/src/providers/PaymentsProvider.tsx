@@ -4,7 +4,7 @@ import { useSession } from './SessionProvider';
 import { paymentsApi } from '../services/payments';
 import { requestKey } from '../utils/payments';
 import { club } from '../config/club';
-const demoSetup: MerchantSetup = { demo: true, enabled: true, merchants: [{ id: 'demo-merchant', name: 'Farmácia Bem-Estar · demo', fixedQr: 'nacional://merchant/00000000-0000-4000-8000-000000000001', offers: [{ id: 'demo-offer', tenant: { slug: club.id, name: club.name }, cashbackBps: 1000, commissionBps: 200, customerQrEnabled: false }] }] };
+const demoSetup: MerchantSetup = { demo: true, enabled: true, merchants: [{ id: 'demo-merchant', name: 'Farmácia Bem-Estar · demo', fixedQr: 'sociocanario://merchant/00000000-0000-4000-8000-000000000001', offers: [{ id: 'demo-offer', tenant: { slug: club.id, name: club.name }, cashbackBps: 1000, commissionBps: 200, customerQrEnabled: false }] }] };
 const initialWallet: CashWallet = { tenant: { slug: club.id, name: club.name }, customerCode: 'NC-DEMO-ALEX-SEM-VALIDADE', availableCents: 0, debtCents: 0, demo: true, entries: [], charges: [] };
 interface Payments {
   showCashback: boolean;
@@ -80,7 +80,7 @@ export function PaymentsProvider({ children }: React.PropsWithChildren) {
       const cashbackCents = Math.round(amountCents * offer.cashbackBps / 10000);
       const commissionCents = Math.round(amountCents * offer.commissionBps / 10000);
       const saleCode = `DEMO_${requestKey()}`;
-      const charge: CashCharge = { id: `demo-${key}`, tenant: offer.tenant, merchant: { name: merchant.name }, channel: 'CASHIER_QR', status: 'PENDING', amountCents, cashbackCents, commissionCents, merchantCents: amountCents - cashbackCents - commissionCents, gatewayFeeCents: 0, customerLinked: Boolean(code.trim()), demo: true, pixPayload: null, saleCode, saleQr: `nacional://sale/${saleCode}`, createdAt: new Date().toISOString(), paidAt: null, expiresAt: new Date(Date.now() + 15 * 60000).toISOString() };
+      const charge: CashCharge = { id: `demo-${key}`, tenant: offer.tenant, merchant: { name: merchant.name }, channel: 'CASHIER_QR', status: 'PENDING', amountCents, cashbackCents, commissionCents, merchantCents: amountCents - cashbackCents - commissionCents, gatewayFeeCents: 0, customerLinked: Boolean(code.trim()), demo: true, pixPayload: null, saleCode, saleQr: `sociocanario://sale/${saleCode}`, createdAt: new Date().toISOString(), paidAt: null, expiresAt: new Date(Date.now() + 15 * 60000).toISOString() };
       setCharges((all) => [charge, ...all]);
       if (charge.customerLinked) setWallet((current) => current ? { ...current, charges: [charge, ...current.charges] } : current);
       return charge;

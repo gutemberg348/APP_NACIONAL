@@ -1,5 +1,5 @@
 export type SocialProvider = 'google' | 'apple';
-export const socialRedirect = 'nacional://auth/social';
+export const socialRedirect = 'sociocanario://auth/social';
 export function readSocialCallback(value: string, expectedAttempt: string, webOrigin?: string) {
   const url = new URL(value);
   const params = webOrigin ? new URLSearchParams(url.hash.slice(1)) : url.searchParams;

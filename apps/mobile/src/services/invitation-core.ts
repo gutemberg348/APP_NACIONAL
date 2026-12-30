@@ -5,7 +5,7 @@ export function invitationFromUrl(raw?: string | null) {
   try {
     const url = new URL(raw);
     const web = ['https:', 'http:'].includes(url.protocol) && url.pathname === '/app';
-    const app = url.protocol === 'nacional:' && url.host === 'invite' && ['', '/'].includes(url.pathname);
+    const app = ['sociocanario:', 'nacional:'].includes(url.protocol) && url.host === 'invite' && ['', '/'].includes(url.pathname);
     const code = url.searchParams.get('ref');
     return (web || app) && !url.username && !url.password && url.searchParams.getAll('ref').length === 1 && code && uuid.test(code) ? code.toLowerCase() : null;
   } catch { return null; }

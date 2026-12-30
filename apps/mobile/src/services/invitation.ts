@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Linking, Platform } from 'react-native';
 import { invitationFromUrl, storedInvitation } from './invitation-core';
-const key = 'esporte:invitation:v1';
+const key = 'sociocanario:invitation:v1';
 let pending: { code: string; at: number } | null = null;
 let queue: Promise<unknown> = Promise.resolve();
 export async function readInvitation(): Promise<string | undefined> {

@@ -8,7 +8,7 @@ export function toCharge(charge) {
     gatewayFeeCents: charge.gatewayFeeCents, customerLinked: Boolean(charge.walletId),
     demo: charge.provider === 'demo', pixPayload: charge.provider === 'asaas' ? (charge.paymentIntent?.state === 'PENDING' && !charge.paymentIntent.cancelRequestedAt && !charge.paymentIntent.refundRequestedAt && charge.expiresAt > new Date() ? charge.paymentIntent.pixPayload : null) : charge.pixPayload,
     paymentIntentId: charge.paymentIntent?.id || null,
-    saleCode: charge.claimCode, saleQr: `nacional://sale/${charge.claimCode}`,
+    saleCode: charge.claimCode, saleQr: `sociocanario://sale/${charge.claimCode}`,
     expiresAt: charge.expiresAt, createdAt: charge.createdAt, paidAt: charge.paidAt,
   };
 }

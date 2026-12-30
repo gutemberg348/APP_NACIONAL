@@ -8,7 +8,7 @@ export function demoMatches(now = new Date()) {
   return Array.from({ length: 6 }, (_, index) => {
     const startsAt = new Date(`${localDay}T19:00:00-03:00`);
     startsAt.setUTCDate(startsAt.getUTCDate() + (index + 1) * 3);
-    return { slug: `app-teste-jogo-${index + 1}`, homeTeam: 'Esporte', awayTeam: `Adversário teste ${index + 1}`, startsAt,
+    return { slug: `app-teste-jogo-${index + 1}`, homeTeam: 'Nacional', awayTeam: `Adversário teste ${index + 1}`, startsAt,
       stadium: 'José Cavalcanti · TESTE', competition: 'TESTE — sem evento real', isHome: true, published: true,
       salesEnabled: true, salesOpenAt: now, salesCloseAt: new Date(startsAt.getTime() - 3600000),
       sectors: { create: [{ name: 'Arquibancada · TESTE', priceCents: 10, capacity: 100 }, { name: 'Cadeiras · TESTE', priceCents: 200, capacity: 30 }] } };
@@ -25,13 +25,14 @@ export async function seedAppDemo(db, { images, enableShop = false, tenantSlug =
     const schedule = demoMatches(now);
     const v1 = await seedDemoV1(tx, { tenantSlug, schedule });
     const matchesCreated = v1.matchesCreated;
-    const shirts = ['Alvirrubra', 'Treino vermelha', 'Torcedor infantil', 'Torcedora', 'Treino juvenil'];
+    const shirts = ['Alviverde', 'Treino verde', 'Torcedor infantil', 'Torcedora', 'Treino juvenil'];
     for (const [index, name] of shirts.entries()) {
       const id = idFor(`esporte-app-demo-shirt-${index}`);
       if (await tx.product.findUnique({ where: { id } })) continue;
-      const input = productSchema.parse({ name: `[TESTE] Camisa Esporte · ${name}`, category: 'Camisas',
-        description: 'PRODUTO DE TESTE. Imagem conceitual; não representa mercadoria disponível para entrega. Preço e estoque fictícios. Ajuste ou arquive no painel após testar.',
-        images: [images[index % 2 ? 'camisa-treino' : 'camisa-torcedor']], priceCents: 10,
+      const imageKey = index % 2 ? 'camisa-treino' : 'camisa-torcedor';
+      const input = productSchema.parse({ name: `[TESTE] Camisa Nacional · ${name}`, category: 'Camisas',
+        description: 'PRODUTO DE TESTE. Não representa mercadoria disponível para entrega. Preço e estoque fictícios. Ajuste ou arquive no painel após testar.',
+        images: images ? [images[imageKey]] : [], priceCents: 10,
         compareAtCents: null, costCents: 0, weightGrams: 250, widthCm: 22, heightCm: 5, lengthCm: 26, active: true, featured: true,
         variants: ['P', 'M', 'G', 'GG'].map((label, size) => ({ sku: `APP-TESTE-CAM-${index + 1}-${size + 1}`, label, initialStock: 10, lowStock: 2, active: true })) });
       const { variants, ...product } = input;
@@ -46,7 +47,7 @@ export async function seedAppDemo(db, { images, enableShop = false, tenantSlug =
       const previous = await tx.shopSettings.findUnique({ where: { id: 'main' } });
       const pickupAddress = 'Retirada de teste — não compareça ao estádio.';
       await tx.shopSettings.upsert({ where: { id: 'main' },
-        create: { id: 'main', name: 'Loja do Esporte', enabled: true, mode: 'INTERNAL', pickupEnabled: true, pickupAddress },
+        create: { id: 'main', name: 'Loja do Nacional', enabled: true, mode: 'INTERNAL', pickupEnabled: true, pickupAddress },
         update: { enabled: true, mode: 'INTERNAL', ...(previous?.pickupEnabled && !previous.pickupAddress.trim() ? { pickupAddress } : {}) } });
     }
     const result = { matchesCreated, productsCreated, shopEnabledByCommand: enableShop, v1 };

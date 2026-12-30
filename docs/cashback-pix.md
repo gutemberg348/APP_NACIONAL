@@ -29,7 +29,7 @@ Exemplo demonstrativo acordado na parceria:
 
 Taxas são armazenadas em basis points: `1000` = 10%, `200` = 2%. O servidor calcula tudo em centavos e guarda a divisão na cobrança. Alterar a parceria não muda a divisão de vendas antigas. A tarifa efetiva do provedor precisará ser conhecida na criação/reconciliação; neste modelo ela reduz o repasse da loja. Condições comerciais e destinatários reais ainda precisam ser definidos.
 
-O cashback em reais fica em `CashWallet`/`CashEntry`. Pontos Zezito continuam em `User.points`/`PointEntry`. Não há conversão implícita entre esses saldos. O valor de cashback representa uma obrigação com o torcedor; não é contabilizado automaticamente como comissão. O uso em ingressos/planos/produtos, saque e expiração de saldo não estão habilitados.
+O cashback em reais fica em `CashWallet`/`CashEntry`. Pontos do Naça continuam em `User.points`/`PointEntry`. Não há conversão implícita entre esses saldos. O valor de cashback representa uma obrigação com o torcedor; não é contabilizado automaticamente como comissão. O uso em ingressos/planos/produtos, saque e expiração de saldo não estão habilitados.
 
 O estudo anexado é uma proposta comercial, não uma definição tributária ou de custódia. Rendimento de saldo, breakage, tratamento fiscal e proteção contra bloqueios não foram assumidos como receita ou garantia do produto. Esses pontos precisam ser definidos com o provedor e os responsáveis jurídicos/contábeis antes da operação financeira.
 
@@ -62,7 +62,7 @@ Com `EXPO_PUBLIC_DEMO_MODE=true`, o fluxo não precisa de API:
 
 Para testar sem código prévio: **Abrir esta venda como torcedor** → vincular cashback. Depois volte ao caixa e selecione a venda na lista para simular a confirmação. Também é possível copiar o link e colá-lo no leitor de QR.
 
-Essa simulação permanece na sessão. Nenhum QR demonstrativo é Pix pagável. A câmera requer permissão; no navegador, localhost ou HTTPS. O esquema `nacional://` exige app/build com o esquema registrado para abrir a partir de outro aplicativo; o leitor interno e a colagem do link também funcionam.
+Essa simulação permanece na sessão. Nenhum QR demonstrativo é Pix pagável. A câmera requer permissão; no navegador, localhost ou HTTPS. O esquema `sociocanario://` exige app/build com o esquema registrado para abrir a partir de outro aplicativo; o leitor interno e a colagem do link também funcionam.
 
 ## Testar a API quando você iniciar o ambiente
 

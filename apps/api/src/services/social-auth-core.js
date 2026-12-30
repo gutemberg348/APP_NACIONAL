@@ -24,7 +24,7 @@ export function createSocialAuth({ store, settings, fetcher = fetch, verify, now
     (provider === 'apple' ? settings.apple.available() : settings.google.clientSecret));
   function callback(provider) { return `${settings.publicApiUrl.replace(/\/$/, '')}/v1/auth/social/${provider}/callback`; }
   function appReturn(id, values, web) {
-    const url = new URL(web ? settings.webOrigin : 'nacional://auth/social');
+    const url = new URL(web ? settings.webOrigin : 'sociocanario://auth/social');
     const params = new URLSearchParams({ attempt: id, ...values });
     if (web) {
       params.set('social', '1');

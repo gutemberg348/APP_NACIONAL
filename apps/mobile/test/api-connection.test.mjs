@@ -21,7 +21,7 @@ test('HTML from a reverse proxy is explained without exposing its body or replay
 test('physical phones replace development localhost with the Expo computer and preserve API port/path', () => {
   assert.equal(resolveApiUrl('http://localhost:3333/v1/', 'ios', '192.168.0.100:8081', true), 'http://192.168.0.100:3333/v1');
   assert.equal(resolveApiUrl('http://127.0.0.1:3333/v1', 'android', 'exp://192.168.0.100:8081', true), 'http://192.168.0.100:3333/v1');
-  assert.equal(resolveApiUrl(undefined, 'ios', '192.168.0.100:8081', true), 'http://192.168.0.100:3333/v1');
+  assert.equal(resolveApiUrl(undefined, 'ios', '192.168.0.100:8081', true), 'http://192.168.0.100:3343/v1');
 });
 
 test('web, release builds and explicit server addresses are never silently redirected', () => {

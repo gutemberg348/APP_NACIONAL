@@ -131,7 +131,7 @@ Atualizar portaria com PATCH `/v1/admin/matches`:
 { "id": "<UUID-da-partida>", "entryEnabled": true, "gateOpenAt": "2026-11-20T14:00:00-03:00", "gateCloseAt": "2026-11-20T20:00:00-03:00" }
 ```
 
-O QR retornado é `nacional://ticket/<JWT>` e a resposta também fornece `code`, digitável. Pode enviar `code` no lugar de `token`, nunca ambos. `/tickets` e `/dashboard` retornam `entryQr=null`; o cliente precisa do endpoint dedicado. `TICKET_QR_SECRET` é separado de `JWT_SECRET` e `CARD_TOKEN_SECRET`; `npm run setup` gera os valores locais sem imprimi-los.
+O QR retornado é `sociocanario://ticket/<JWT>` e a resposta também fornece `code`, digitável. Pode enviar `code` no lugar de `token`, nunca ambos. `/tickets` e `/dashboard` retornam `entryQr=null`; o cliente precisa do endpoint dedicado. `TICKET_QR_SECRET` é separado de `JWT_SECRET` e `CARD_TOKEN_SECRET`; `npm run setup` gera os valores locais sem imprimi-los.
 
 ## Aplicação e validação
 

@@ -1,4 +1,4 @@
-name: nacional
+name: nacional-patos
 services:
   postgres:
     image: postgres:17-alpine
@@ -8,7 +8,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Execute npm run setup para criar o .env}
       POSTGRES_DB: ${POSTGRES_DB:-nacional}
     ports:
-      - "127.0.0.1:${POSTGRES_PORT:-55432}:5432"
+      - "127.0.0.1:${POSTGRES_PORT:-55442}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -29,18 +29,18 @@ services:
       ADMIN_NAME: ${ADMIN_NAME:-Administração geral}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
       HOST: 0.0.0.0
-      TRUST_PROXY: ${DOCKER_NETWORK_GATEWAY:-172.30.77.1}
+      TRUST_PROXY: ${DOCKER_NETWORK_GATEWAY:-172.30.78.1}
       PORT: 3333
       DATABASE_URL: postgresql://${POSTGRES_USER:-nacional}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-nacional}?schema=public
-      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8081}
+      CORS_ORIGINS: ${CORS_ORIGINS:-https://nacionalpatos.com.br}
       CARD_TOKEN_SECRET: ${CARD_TOKEN_SECRET:?Execute o setup para gerar CARD_TOKEN_SECRET no .env}
       JWT_SECRET: ${JWT_SECRET:?Execute npm run setup para gerar o segredo JWT}
       TICKET_QR_SECRET: ${TICKET_QR_SECRET:?Execute npm run setup para gerar o segredo dos ingressos}
       JWT_ISSUER: nacional-api
       JWT_AUDIENCE: nacional-app
       JWT_ACCESS_TTL_SECONDS: 900
-      SOCIAL_PUBLIC_API_URL: ${SOCIAL_PUBLIC_API_URL:-https://api.esportedepatos.com.br}
-      SOCIAL_WEB_ORIGIN: ${SOCIAL_WEB_ORIGIN:-https://esportedepatos.com.br}
+      SOCIAL_PUBLIC_API_URL: ${SOCIAL_PUBLIC_API_URL:-https://api.nacionalpatos.com.br}
+      SOCIAL_WEB_ORIGIN: ${SOCIAL_WEB_ORIGIN:-https://nacionalpatos.com.br}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       APPLE_SERVICE_ID: ${APPLE_SERVICE_ID:-}
@@ -56,7 +56,7 @@ services:
       PAGBANK_TERMINAL_TOKEN: ${PAGBANK_TERMINAL_TOKEN:-}
       PAGBANK_ENV: ${PAGBANK_ENV:-sandbox}
       PAGBANK_DATA_SECRET: ${PAGBANK_DATA_SECRET:-}
-      PAGBANK_PUBLIC_API_ORIGIN: ${PAGBANK_PUBLIC_API_ORIGIN:-https://api.esportedepatos.com.br}
+      PAGBANK_PUBLIC_API_ORIGIN: ${PAGBANK_PUBLIC_API_ORIGIN:-https://api.nacionalpatos.com.br}
       MELHOR_ENVIO_ENVIRONMENT: ${MELHOR_ENVIO_ENVIRONMENT:-sandbox}
       MELHOR_ENVIO_TOKEN: ${MELHOR_ENVIO_TOKEN:-}
       MELHOR_ENVIO_CONTACT_EMAIL: ${MELHOR_ENVIO_CONTACT_EMAIL:-}
@@ -73,7 +73,7 @@ services:
       SICREDI_PIX_CERT_PATH: /run/sicredi/sicredi-multipag.cer
       SICREDI_PIX_KEY_PATH: /run/sicredi/sicredi-multipag.key
       SICREDI_PIX_CHAIN_PATH: /run/sicredi/sicredi-multipag-chain.cer
-      SICREDI_PIX_TXID_PREFIX: ${SICREDI_PIX_TXID_PREFIX:-ESP}
+      SICREDI_PIX_TXID_PREFIX: ${SICREDI_PIX_TXID_PREFIX:-NAC}
       SICREDI_PIX_TIMEOUT_MS: ${SICREDI_PIX_TIMEOUT_MS:-10000}
       TENANT_SLUG: ${TENANT_SLUG:-nacional-patos}
       SMTP_ENABLED: ${SMTP_ENABLED:-false}
@@ -83,17 +83,17 @@ services:
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       SMTP_FROM_EMAIL: ${SMTP_FROM_EMAIL:-}
-      SMTP_FROM_NAME: ${SMTP_FROM_NAME:-Sócio Esporte}
+      SMTP_FROM_NAME: ${SMTP_FROM_NAME:-Sócio Canário}
       MAIL_DATA_SECRET: ${MAIL_DATA_SECRET:-}
-      INVITATION_PUBLIC_URL: ${INVITATION_PUBLIC_URL:-https://esportedepatos.com.br/app}
-      PRIVACY_CONTACT_EMAIL: ${PRIVACY_CONTACT_EMAIL:-comercial@topnetpb.com.br}
-      PASSWORD_RESET_PUBLIC_URL: ${PASSWORD_RESET_PUBLIC_URL:-https://esportedepatos.com.br/reset-password}
+      INVITATION_PUBLIC_URL: ${INVITATION_PUBLIC_URL:-https://nacionalpatos.com.br/app}
+      PRIVACY_CONTACT_EMAIL: ${PRIVACY_CONTACT_EMAIL:-privacidade@nacional.example}
+      PASSWORD_RESET_PUBLIC_URL: ${PASSWORD_RESET_PUBLIC_URL:-https://nacionalpatos.com.br/reset-password}
       PASSWORD_RESET_TTL_MINUTES: ${PASSWORD_RESET_TTL_MINUTES:-15}
       MAIL_WORKER_INTERVAL_MS: ${MAIL_WORKER_INTERVAL_MS:-3000}
     volumes:
       - "${SICREDI_CERTS_DIRECTORY:-./.secrets/sicredi}:/run/sicredi:ro"
     ports:
-      - "127.0.0.1:${API_PORT:-3333}:3333"
+      - "127.0.0.1:${API_PORT:-3343}:3333"
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3333/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 30s
@@ -108,12 +108,12 @@ services:
       context: .
       dockerfile: apps/mobile/Dockerfile
       args:
-        EXPO_PUBLIC_API_URL: ${EXPO_PUBLIC_API_URL:-https://api.esportedepatos.com.br/v1}
-        EXPO_PUBLIC_CLUB: ${EXPO_PUBLIC_CLUB:-esporte}
+        EXPO_PUBLIC_API_URL: ${EXPO_PUBLIC_API_URL:-https://api.nacionalpatos.com.br/v1}
+        EXPO_PUBLIC_CLUB: ${EXPO_PUBLIC_CLUB:-nacional}
         EXPO_PUBLIC_TENANT_SLUG: ${TENANT_SLUG:-nacional-patos}
     restart: unless-stopped
     ports:
-      - "127.0.0.1:${WEB_PORT:-8080}:80"
+      - "127.0.0.1:${WEB_PORT:-8180}:80"
     depends_on:
       api:
         condition: service_healthy
@@ -123,5 +123,5 @@ networks:
   default:
     ipam:
       config:
-        - subnet: ${DOCKER_NETWORK_SUBNET:-172.30.77.0/24}
-          gateway: ${DOCKER_NETWORK_GATEWAY:-172.30.77.1}
+        - subnet: ${DOCKER_NETWORK_SUBNET:-172.30.78.0/24}
+          gateway: ${DOCKER_NETWORK_GATEWAY:-172.30.78.1}

@@ -1,44 +1,80 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { ArrowUp } from 'lucide-react-native';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Animated, Easing, Image, Keyboard, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import type { NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
+import { ArrowUp, ArrowUpRight, Sparkles } from 'lucide-react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useLiveReducedMotion } from '../hooks/useLiveReducedMotion';
+import { useServerClock } from '../hooks/useServerClock';
 import { useTheme } from '../theme/ThemeProvider';
 import { club } from '../config/club';
-import { patinhoApi, type PatinhoAction, type PatinhoMessage } from '../services/patinho';
+import { patinhoApi, type FanButton, type FanCheckout, type FanDestination, type FanMatchCard, type PatinhoAction, type PatinhoMessage } from '../services/patinho';
 import { money } from '../utils/format';
 import { Text, TextInput } from './Typography';
 import { Sheet } from './Sheet';
 import { ProductImage } from './shop/ProductImage';
 import { matchTitle, reportPeriods, usePatinhoWorkflow } from './usePatinhoWorkflow';
+import { CanarioMatchCard, CanarioTickets, type CanarioTicketView } from './CanarioTickets';
 
 type Props = {
   admin?: { token: string; onSaved: () => void };
   onOpenChange?: (open: boolean) => void;
+  onNavigate?: (destination: FanDestination) => void;
+  checkoutRequest?: FanCheckout | null;
+  onCheckoutResumed?: () => void;
+  hidden?: boolean;
 };
+type ReplyOptions = { buttons?: FanButton[]; quickReplies?: string[]; matchCards?: FanMatchCard[] };
+type ChatMessage = PatinhoMessage & ReplyOptions & { id: number };
+type RevealingReply = { id: number; characters: string[] };
 const shortcuts: { action: PatinhoAction; label: string }[] = [
   { action: 'news', label: 'Criar notícia' },
   { action: 'product', label: 'Cadastrar produto' },
   { action: 'report', label: 'Relatório de ingressos' },
   { action: 'ticket', label: 'Emitir ingresso manual' },
 ];
+const fanShortcuts = [
+  { label: 'Comprar ingresso', question: 'Como compro ingresso?', type: 'tickets' },
+  { label: 'Próximo jogo', question: 'Qual é o próximo jogo do Nacional?', type: 'tickets' },
+  { label: 'Sócio-torcedor', question: 'Como faço para virar sócio-torcedor?', type: 'membership' },
+  { label: 'Camisas do Naça', question: 'Quais camisas encontro na loja?', type: 'shop' },
+] as const;
 
 export function PatinhoAssistant(props: Props) {
-  return club.id === 'esporte' ? <PatinhoChat {...props} /> : null;
+  return club.id === 'nacional' ? <PatinhoChat {...props} /> : null;
 }
 
-function PatinhoChat({ admin, onOpenChange }: Props) {
+function PatinhoChat({ admin, onOpenChange, onNavigate, hidden, checkoutRequest, onCheckoutResumed }: Props) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+  const reduceMotion = useLiveReducedMotion();
   const [enabled, setEnabled] = useState(false);
   const [open, setOpen] = useState(false);
-  const [messages, setMessages] = useState<PatinhoMessage[]>([]);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState('');
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
+  const [pendingQuestion, setPendingQuestion] = useState<string | null>(null);
+  const [reveal, setReveal] = useState<RevealingReply | null>(null);
+  const [visibleCharacters, setVisibleCharacters] = useState(0);
+  const [ticketView, setTicketView] = useState<CanarioTicketView | null>(null);
+  const [checkoutBusy, setCheckoutBusy] = useState(false);
+  const latestCatalog = messages.findLast(row => row.matchCards?.length)?.matchCards?.[0]?.match.serverTime;
+  const latestMessage = messages.at(-1);
+  const latestListId = latestMessage && (latestMessage.matchCards?.length ?? 0) > 1 ? latestMessage.id : null;
+  const { now } = useServerClock(latestCatalog, open && !hidden && !ticketView && !!latestCatalog);
   const lock = useRef(false);
+  const openRef = useRef(false);
+  const messageId = useRef(0);
+  const followingLatest = useRef(true);
+  const scrollY = useRef(0);
+  const listStart = useRef<{ id: number; y: number } | null>(null);
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
-  const append = (role: PatinhoMessage['role'], content: string) => {
-    setMessages(current => [...current, { role, content }].slice(-30));
+  const scrollToTop = useCallback(() => scroll.current?.scrollTo({ y: 0, animated: false }), []);
+  const append = (role: PatinhoMessage['role'], content: string, options?: ReplyOptions) => {
+    const id = ++messageId.current;
+    setMessages(current => [...current, { id, role, content, ...options }].slice(-30));
+    return id;
   };
   const workflow = usePatinhoWorkflow({ token: admin?.token, append, run, onSaved: admin?.onSaved });
 
@@ -48,87 +84,217 @@ function PatinhoChat({ admin, onOpenChange }: Props) {
     return () => { live = false; };
   }, []);
 
-  function show(opened: boolean) {
-    setOpen(opened);
-    onOpenChange?.(opened);
+  useEffect(() => {
+    if (!checkoutRequest) return;
+    setTicketView(checkoutRequest);
+    openRef.current = true;
+    setOpen(true);
+    onCheckoutResumed?.();
+  }, [checkoutRequest, onCheckoutResumed]);
+
+  const ticketPage = ticketView ? `${ticketView.type}:${ticketView.id}` : '';
+  useEffect(() => {
+    if (ticketPage) scrollToTop();
+  }, [ticketPage, scrollToTop]);
+
+  useEffect(() => {
+    if (!reveal) return;
+    if (reduceMotion || hidden || !open) {
+      setReveal(null);
+      return;
+    }
+    const total = reveal.characters.length;
+    const step = Math.max(2, Math.ceil(total / 38));
+    let shown = step;
+    const timer = setInterval(() => {
+      shown += step;
+      if (shown >= total) {
+        clearInterval(timer);
+        setReveal(null);
+      } else setVisibleCharacters(shown);
+    }, 35);
+    return () => clearInterval(timer);
+  }, [hidden, open, reduceMotion, reveal]);
+
+  function scrollToLatest() {
+    if (ticketView || !followingLatest.current) return;
+    if (latestListId === null) {
+      scroll.current?.scrollToEnd({ animated: false });
+    } else if (listStart.current?.id === latestListId && reveal?.id !== latestListId) {
+      scroll.current?.scrollTo({ y: listStart.current.y, animated: false });
+    }
   }
 
-  async function run(work: () => Promise<void>) {
+  function trackScroll({ nativeEvent }: NativeSyntheticEvent<NativeScrollEvent>) {
+    if (ticketView) return;
+    const { contentSize, layoutMeasurement, contentOffset } = nativeEvent;
+    if (contentSize.height - layoutMeasurement.height - contentOffset.y < 64) followingLatest.current = true;
+    else if (contentOffset.y < scrollY.current) followingLatest.current = false;
+    scrollY.current = contentOffset.y;
+  }
+
+  function show(opened: boolean) {
+    openRef.current = opened;
+    if (opened) followingLatest.current = true;
+    else { setReveal(null); setTicketView(null); }
+    setOpen(opened);
+    onOpenChange?.(opened);
+    if (opened && !enabled) void patinhoApi.status().then(status => setEnabled(status.enabled)).catch(() => {});
+  }
+  function navigate(destination: FanDestination) {
+    if (destination.type === 'match') {
+      openTicket({ type: 'details', id: destination.id });
+      return;
+    }
+    show(false);
+    onNavigate?.(destination);
+  }
+
+  function openTicket(view: CanarioTicketView) {
+    Keyboard.dismiss();
+    setReveal(null);
+    setTicketView(view);
+  }
+
+  function backToChat() {
+    followingLatest.current = true;
+    setTicketView(null);
+  }
+
+  function signInToBuy(request: FanCheckout) {
+    setTicketView(request);
+    onNavigate?.(request);
+  }
+
+  async function run(work: () => Promise<void>, onError?: () => void) {
     if (lock.current) return;
     lock.current = true;
+    followingLatest.current = true;
+    setReveal(null);
     setPending(true);
     setError('');
     try {
       await work();
     } catch (err) {
+      onError?.();
       setError(err instanceof Error ? err.message : 'Tente enviar a mensagem novamente.');
     } finally {
       lock.current = false;
+      setPendingQuestion(null);
       setPending(false);
     }
   }
 
-  function send(raw: string) {
+  function send(raw: string, fromComposer = false) {
     const message = raw.trim();
     if (!message || !workflow.acceptsText) return;
     return run(async () => {
+      if (fromComposer) setInput('');
       if (workflow.flow) {
         if (workflow.flow.kind !== 'ticket') append('user', message);
         await workflow.answer(message);
       } else {
-        const history = messages.slice(-8).map(row => ({ ...row, content: row.content.slice(0, 2200) }));
+        setPendingQuestion(message);
+        const recent = messages.slice(-8);
+        const shownList = messages.findLast(row => (row.matchCards?.length ?? 0) > 1) || messages.findLast(row => row.matchCards?.length);
+        if (shownList && !recent.includes(shownList)) recent.splice(0, 1, shownList);
+        const history = recent.map(({ role, content, buttons, quickReplies, matchCards }) => {
+          const options = [
+            quickReplies?.length ? `Respostas sugeridas: ${quickReplies.join(' | ')}` : '',
+            buttons?.length ? `Destinos apresentados: ${buttons.map(button => button.label).join(' | ')}` : '',
+          ].filter(Boolean).join('\n').slice(0, 800);
+          const context = options ? `\n${options}` : '';
+          return { role, content: content.slice(0, 2200 - context.length) + context,
+            ...(matchCards?.length && { shownMatchIds: matchCards.map(card => card.match.id) }) };
+        });
         const reply = await patinhoApi.chat(message, history, admin?.token);
+        setPendingQuestion(null);
         append('user', message);
         if (admin && reply.action) await workflow.start(reply.action);
-        else append('assistant', reply.message);
+        else {
+          const id = append('assistant', reply.message, { buttons: reply.buttons, quickReplies: reply.quickReplies, matchCards: reply.matchCards });
+          if (!reduceMotion && openRef.current) {
+            const characters = Array.from(reply.message);
+            setVisibleCharacters(Math.max(2, Math.ceil(characters.length / 38)));
+            setReveal({ id, characters });
+          }
+        }
       }
-      setInput('');
-    });
+    }, fromComposer ? () => setInput(current => current || raw) : undefined);
   }
 
-  if (!enabled) return null;
+  if (hidden || (!enabled && admin)) return null;
   const flow = workflow.flow;
   return <>
-    {!open && <Pressable accessibilityRole="button" accessibilityLabel="Conversar com o Patinho"
-      onPress={() => show(true)} style={({ pressed }) => [styles.launcher, {
-        bottom: Math.max(insets.bottom, admin ? 16 : 10) + (admin ? 8 : 84), backgroundColor: colors.primaryStrong,
-        borderColor: colors.brandBorder, opacity: pressed ? 0.86 : 1,
-      }]}>
-      <Text accessibilityElementsHidden importantForAccessibility="no" style={styles.mascot}>🦆</Text>
-    </Pressable>}
-    {open && <Sheet visible centered title="🦆 Patinho" description={admin ? 'Assistente da administração' : 'Assistente do Sócio Esporte'} onClose={() => show(false)}
-      scrollRef={scroll} onContentSizeChange={() => { if (messages.length) scroll.current?.scrollToEnd({ animated: false }); }}
-      footer={<View style={{ gap: 8 }}>
+    {!open && <CanarioLauncher bottom={Math.max(insets.bottom, admin ? 16 : 10) + (admin ? 8 : 84)} reduceMotion={reduceMotion} onOpen={() => show(true)} />}
+    {open && <Sheet visible centered expandedOnPhone reduceMotion={reduceMotion} title="Canário" description={ticketView ? 'Ingressos do Nacional de Patos' : admin ? 'Assistente da administração' : `Assistente do ${club.programName}`} closeDisabled={checkoutBusy} onClose={() => show(false)}
+      scrollRef={scroll} onContentSizeChange={scrollToLatest} scrollEvents={{ onLayout: scrollToLatest, onScroll: trackScroll, scrollEventThrottle: 32 }}
+      footer={!ticketView && <View style={{ gap: 8 }}>
         {!!error && <Text accessibilityRole="alert" style={{ color: colors.danger, fontSize: 13 }}>{error}</Text>}
-        {workflow.acceptsText && <View style={styles.composer}>
-          <TextInput accessibilityLabel="Mensagem para o Patinho" placeholder="Escreva sua pergunta…" placeholderTextColor={colors.subtle}
-            value={input} onChangeText={setInput} maxLength={1200} editable={!pending} multiline
+        {enabled && workflow.acceptsText && <View style={styles.composer}>
+          <TextInput accessibilityLabel="Mensagem para o Canário" placeholder="Pergunte do seu jeito…" placeholderTextColor={colors.subtle}
+            value={input} onChangeText={setInput} maxLength={1200} multiline
             style={[styles.input, { color: colors.text, borderColor: colors.border, backgroundColor: colors.soft }]} />
-          <Pressable accessibilityRole="button" accessibilityLabel="Enviar mensagem" disabled={pending || !input.trim()} onPress={() => void send(input)}
+          <Pressable accessibilityRole="button" accessibilityLabel="Enviar mensagem" disabled={pending || !input.trim()} onPress={() => void send(input, true)}
             style={[styles.send, { backgroundColor: colors.primaryStrong, opacity: pending || !input.trim() ? 0.45 : 1 }]}>
-            {pending ? <ActivityIndicator size="small" color={colors.onPrimary} /> : <ArrowUp size={21} color={colors.onPrimary} />}
+            {pending && !reduceMotion ? <ActivityIndicator size="small" color={colors.onPrimary} /> : <ArrowUp size={21} color={colors.onPrimary} />}
           </Pressable>
         </View>}
       </View>}>
-      <View style={{ gap: 12 }}>
-        {!messages.length && <>
+      {ticketView ? <CanarioTickets key={ticketPage} view={ticketView} busy={checkoutBusy} onBusyChange={setCheckoutBusy} onStageChange={scrollToTop}
+        onBuy={openTicket} onBack={backToChat} onLogin={signInToBuy} onMyTickets={() => navigate({ type: 'orders' })} />
+        : <View style={{ gap: 12 }}>
+        {!messages.length && !pendingQuestion && <>
           <Text style={{ color: colors.text, fontSize: 16, lineHeight: 23 }}>
-            {admin ? 'O que vamos preparar hoje?' : 'Posso ajudar com ingressos, planos, loja e notícias do clube.'}
+            {admin ? 'O que vamos preparar hoje?' : 'Oi! Como posso ajudar?'}
           </Text>
           {!admin && <View style={styles.suggestions}>
-            {['Como compro ingresso?', 'Onde vejo meu plano?'].map(label => <Pressable key={label} accessibilityRole="button"
-              disabled={pending} onPress={() => void send(label)} style={[styles.suggestion, { borderColor: colors.border }]}>
-              <Text style={{ color: colors.text, fontSize: 13 }}>{label}</Text>
-            </Pressable>)}
+            {fanShortcuts.map(({ label, question, type }) => <ChoiceButton key={label} label={label} disabled={pending}
+              onPress={() => enabled ? void send(question) : navigate({ type })} />)}
           </View>}
-          <Text style={{ color: colors.muted, fontSize: 12, lineHeight: 17 }}>Mantenha senhas, documentos e dados de pagamento nos formulários do app.</Text>
+          <Text style={{ color: colors.muted, fontSize: 12, lineHeight: 17 }}>{enabled
+            ? 'Mantenha senhas, documentos e dados de pagamento nos formulários do app.'
+            : 'O chat está indisponível neste momento. Você pode usar os atalhos acima.'}</Text>
         </>}
-        {messages.map((row, index) => <View key={`${messages.length}-${index}`} style={[styles.bubble, row.role === 'user'
-          ? { alignSelf: 'flex-end', backgroundColor: colors.primarySoft }
-          : { alignSelf: 'flex-start', backgroundColor: colors.soft }]}>
-          <Text selectable style={{ color: colors.text, fontSize: 14, lineHeight: 21 }}>{row.content}</Text>
-        </View>)}
-        {pending && <Text accessibilityLiveRegion="polite" style={{ color: colors.muted, fontSize: 12 }}>Só um instante…</Text>}
+        {messages.map((row, index) => {
+          const revealing = !reduceMotion && reveal?.id === row.id;
+          const cards = row.matchCards ?? [];
+          const links = row.buttons?.filter(button => button.type !== 'match' || !cards.some(card => card.match.id === button.id));
+          return <View key={row.id} style={cards.length ? styles.matchMessage : undefined}
+            onLayout={row.id === latestListId ? ({ nativeEvent }) => {
+              listStart.current = { id: row.id, y: nativeEvent.layout.y };
+              scrollToLatest();
+            } : undefined}>
+            <View style={[styles.bubble, (links?.length || row.quickReplies?.length) ? styles.withButtons : undefined, row.role === 'user'
+              ? { alignSelf: 'flex-end', backgroundColor: colors.primarySoft }
+              : { alignSelf: 'flex-start', backgroundColor: colors.soft }]}>
+              <Text selectable={!revealing} accessibilityLabel={revealing ? row.content : undefined} style={{ color: colors.text, fontSize: 14, lineHeight: 21 }}>
+                {revealing ? reveal.characters.slice(0, visibleCharacters).join('') : row.content}
+              </Text>
+              {!revealing && enabled && !pendingQuestion && index === messages.length - 1 && !!row.quickReplies?.length && <View style={[styles.suggestions, styles.quickReplies]}>
+                {row.quickReplies.map(answer => <ChoiceButton key={answer} label={answer} disabled={pending} onPress={() => void send(answer)} />)}
+              </View>}
+              {!revealing && !!links?.length && onNavigate && <View style={styles.replyButtons}>
+                {links.map(button => <Pressable key={'id' in button ? `${button.type}:${button.id}` : button.type} accessibilityRole="button"
+                    onPress={() => navigate(button)} style={({ pressed }) => [styles.replyButton, { borderColor: colors.brandBorder, backgroundColor: colors.surface, opacity: pressed ? 0.72 : 1 }]}>
+                    <Text style={{ flex: 1, color: colors.primary, fontSize: 13, lineHeight: 19, fontWeight: '700' }}>{button.label}</Text>
+                    <ArrowUpRight size={17} color={colors.primary} />
+                  </Pressable>)}
+              </View>}
+            </View>
+            {!revealing && cards.map(card => <CanarioMatchCard key={card.match.id} card={card} now={now}
+              onDetails={() => openTicket({ type: 'details', id: card.match.id, quantity: card.quantity })}
+              onBuy={card.purchaseRequested ? () => openTicket({ type: 'checkout', id: card.match.id, quantity: card.quantity ?? 1 }) : undefined} />)}
+          </View>;
+        })}
+        {!!pendingQuestion && <View style={[styles.bubble, { alignSelf: 'flex-end', backgroundColor: colors.primarySoft }]}>
+          <Text style={{ color: colors.text, fontSize: 14, lineHeight: 21 }}>{pendingQuestion}</Text>
+        </View>}
+        {pending && <View style={[styles.bubble, { alignSelf: 'flex-start', backgroundColor: colors.soft }]}>
+          <Text role="status" accessibilityLiveRegion="polite" style={{ color: colors.muted, fontSize: 13 }}>
+            {pendingQuestion ? 'Canário está digitando…' : 'Só um instante…'}
+          </Text>
+        </View>}
         {admin && !flow && <View style={styles.suggestions}>
           {shortcuts.map(({ label, action }) => <ChoiceButton key={action} label={label} disabled={pending} onPress={() => {
             setInput(''); void run(async () => { append('user', label); await workflow.start(action); });
@@ -162,9 +328,35 @@ function PatinhoChat({ admin, onOpenChange }: Props) {
             setError(''); setInput(''); applyChoice();
           }} />)}
         </View>}
-      </View>
+      </View>}
     </Sheet>}
   </>;
+}
+
+function CanarioLauncher({ bottom, reduceMotion, onOpen }: { bottom: number; reduceMotion: boolean; onOpen: () => void }) {
+  const { colors } = useTheme();
+  const pulse = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (reduceMotion) return;
+    const animation = Animated.loop(Animated.timing(pulse, {
+      toValue: 1, duration: 1350, easing: Easing.out(Easing.quad), useNativeDriver: Platform.OS !== 'web',
+    }), { iterations: 3 });
+    animation.start();
+    return () => { animation.stop(); pulse.setValue(0); };
+  }, [pulse, reduceMotion]);
+  return <View pointerEvents="box-none" style={[styles.launcherPosition, { bottom }]}>
+    {!reduceMotion && <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.pulseRing, {
+      borderColor: colors.primary, opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.48, 0] }),
+      transform: [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.42] }) }],
+    }]} />}
+    <Pressable accessibilityRole="button" accessibilityLabel="Conversar com o Canário"
+      onPress={onOpen} style={({ pressed }) => [styles.launcher, { opacity: pressed ? 0.82 : 1 }]}>
+      <LinearGradient colors={['#286445', '#082116']} style={styles.launcherFace}>
+        <Image source={require('../../assets/nacional-canario.png')} accessible={false} style={styles.mascot} resizeMode="contain" />
+      </LinearGradient>
+      <View pointerEvents="none" style={[styles.sparkle, { borderColor: colors.background }]}><Sparkles size={12} color="#123527" /></View>
+    </Pressable>
+  </View>;
 }
 
 function ChoiceButton({ label, onPress, primary, disabled }: { label: string; onPress: () => void; primary?: boolean; disabled: boolean }) {
@@ -194,15 +386,24 @@ function ReportLine({ title, issued, used, revenue }: { title: string; issued: n
 }
 
 const styles = StyleSheet.create({
-  launcher: { position: 'absolute', right: 16, zIndex: 12, elevation: 9, width: 54, height: 54, borderRadius: 28,
-    borderWidth: 1, alignItems: 'center', justifyContent: 'center', shadowColor: '#000', shadowOpacity: 0.24,
+  launcherPosition: { position: 'absolute', right: 16, zIndex: 12, width: 58, height: 58 },
+  launcher: { width: 58, height: 58, borderRadius: 29, elevation: 9, shadowColor: '#000', shadowOpacity: 0.28,
     shadowRadius: 10, shadowOffset: { width: 0, height: 4 } },
-  mascot: { fontSize: 29, lineHeight: 42, textAlign: 'center' },
+  launcherFace: { flex: 1, borderRadius: 29, borderWidth: 1.5, borderColor: '#86e3ad', alignItems: 'center', justifyContent: 'center' },
+  pulseRing: { borderWidth: 2, borderRadius: 29 },
+  sparkle: { position: 'absolute', top: -3, right: -3, borderWidth: 2, borderRadius: 12, width: 23, height: 23,
+    alignItems: 'center', justifyContent: 'center', backgroundColor: '#f0cd72' },
+  mascot: { width: 46, height: 46 },
   composer: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
   input: { flex: 1, minWidth: 0, minHeight: 46, maxHeight: 112, borderWidth: 1, borderRadius: 12,
     paddingHorizontal: 12, paddingVertical: 10, fontSize: 14, lineHeight: 20, textAlignVertical: 'top' },
   send: { width: 46, height: 46, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   bubble: { maxWidth: '92%', borderRadius: 14, paddingHorizontal: 12, paddingVertical: 9 },
+  withButtons: { width: '92%' },
+  matchMessage: { gap: 8, alignSelf: 'stretch' },
+  replyButtons: { gap: 6, marginTop: 10 },
+  quickReplies: { marginTop: 10 },
+  replyButton: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, paddingHorizontal: 10, paddingVertical: 7, borderWidth: 1, borderRadius: 10 },
   suggestions: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
   suggestion: { borderRadius: 20, borderWidth: 1, paddingHorizontal: 11, paddingVertical: 9 },
   preview: { borderWidth: 1, borderRadius: 14, padding: 12, gap: 9 },

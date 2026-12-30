@@ -101,7 +101,7 @@ export interface TicketQr { token: string; qr: string; code: string; ticketId: s
 export interface TicketQuote {
   match: Match; sector: Sector; quantity: number; available: number;
   unitPriceCents: number; subtotalCents: number; discountPercent: number; discountCents: number; totalCents: number;
-  serverTime: string; expiresAt: string; paymentInstructions: string;
+  serverTime: string; expiresAt: string; paymentInstructions: string; paymentMethod: 'FREE' | 'PIX' | 'MANUAL';
 }
 export interface GateCredential { token?: string; code?: string }
 export interface Employee { id: string; name: string; email: string; contact: string; updatedAt: string; role: Exclude<Member['role'], 'USER' | 'OWNER'>; active: boolean; assignmentsV1: { allocationId: string; sectorName: string; matchId: string; matchLabel: string; active: boolean }[]; assignments: { sectorId: string; allocationId?: string | null; sectorName: string; matchId: string; matchLabel: string; active: boolean }[] }

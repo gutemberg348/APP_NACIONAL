@@ -70,7 +70,7 @@ Migration 20261117190000_default_membership_plan cadastra Socio Esporte (R$ 40,0
 Carteirinha inativa mantem previa visual animada, com matriz decorativa e cadeado: nao usa encoder QR, URL, identificacao ou token. Somente associacao ativa consulta token assinado. Movimento respeita a preferencia de reduzir animacoes do aparelho.
 
 PARA APARECER PLANO, JOGOS E PRODUTOS NA VPS
-Na pasta /var/www/esporte_app/APP_ESPORTE, depois de enviar estas alteracoes ao Git:
+Na pasta /var/www/nacional-patos, depois de enviar estas alteracoes ao Git:
   git pull
   sudo docker compose up -d --build api web
   sudo docker compose exec -T api npx prisma migrate status

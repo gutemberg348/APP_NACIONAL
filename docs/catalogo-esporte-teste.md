@@ -1,5 +1,7 @@
 # Catálogo de teste do Esporte
 
+> Histórico das imagens de teste do Sócio Esporte. Consulte o [seed do Nacional](testes-app-loja-google.md).
+
 Em 09/11/2026 foram cadastrados no PostgreSQL local cinco produtos demonstrativos, com imagens de catálogo geradas pela ferramenta integrada `image_gen` (skill imagegen), salvas no repositório e servidas pela API em `/media/shop/`.
 
 | Produto | Preço fictício | Estoque inicial |

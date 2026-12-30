@@ -7,6 +7,7 @@ import { PGLiteSocketServer } from '@electric-sql/pglite-socket';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../generated/client/index.js';
 import { createShopStore } from '../src/models/shop.store.js';
+import { assistantProducts } from '../src/models/shop-search.js';
 import { createShopSkuStore } from '../src/models/shop-sku.store.js';
 import { createAsaasStore } from '../src/models/asaas.store.js';
 import * as schema from '../src/validators/shop.js';
@@ -85,6 +86,23 @@ test('shop lifecycle conserves inventory, immutable receipts, reservations and r
   });
   const config = schema.settingsSchema.parse({ name: 'Loja oficial', mode: 'INTERNAL', enabled: true, externalUrl: '', pickupEnabled: true, pickupAddress: 'Rua do clube, 10, Patos/PB', shippingProvider: 'RULES', originPostalCode: '58700000', paymentInstructions: 'Fale com o atendimento', supportPhone: '(83) 99999-9999' });
   await store.saveSettings(admin.id, config);
+  await t.test('store and Canário search published products by name, category, description and active variant size', async () => {
+    const shirt = await store.saveProduct(admin.id, schema.productSchema.parse({ ...baseProduct, name: 'Camisa Canário', category: 'Uniformes', description: 'Malha de algodão',
+      variants: [{ ...baseProduct.variants[0], sku: 'BUSCA-CAM-G', label: 'G · Verde' }, { ...baseProduct.variants[0], sku: 'BUSCA-CAM-M', label: 'M', active: false }] }));
+    const large = await store.saveProduct(admin.id, schema.productSchema.parse({ ...baseProduct, name: 'Camisa Viagem',
+      variants: [{ ...baseProduct.variants[0], sku: 'BUSCA-CAM-GG', label: 'GG-Verde' }] }));
+    for (const search of ['Canário', 'Uniformes', 'algodão', 'G', 'tamanho G', 'Canário no tamanho G']) {
+      const { items } = await store.products({ search }, false);
+      assert.deepEqual(items.map(item => item.id), [shirt.id], search);
+    }
+    assert.ok(!(await store.products({ search: 'M' }, false)).items.some(item => item.id === shirt.id), 'an inactive variant cannot match');
+    const ask = message => assistantProducts(db, [{ role: 'user', content: message }]);
+    assert.deepEqual((await ask('Tem camisa no tamanho g?')).map(item => item.id), [shirt.id]);
+    assert.deepEqual((await ask('Tem camisa GG?')).map(item => item.id), [large.id]);
+    assert.deepEqual((await ask('Tem uniforme no tamanho M?')).map(item => item.id), []);
+    assert.equal((await ask('Onde encontro malha de algodão?'))[0].id, shirt.id);
+    for (const value of [shirt, large]) await store.archive(admin.id, { id: value.id, version: value.version, reason: 'Final do teste de busca' });
+  });
   const customerMap = new Map(), remoteMap = new Map();
   const api = {
     findCustomer: async (ref) => ({ data: [...customerMap.values()].filter((row) => row.externalReference === ref) }), createCustomer: async (body) => { const row = { ...body, id: `cus_${customerMap.size + 1}` }; customerMap.set(row.id, row); return row; },
@@ -128,6 +146,9 @@ test('shop lifecycle conserves inventory, immutable receipts, reservations and r
     await assert.rejects(store.reserve(user.id, { ...body, recipient: 'Nome alterado' }), { code: 'SHOP_OPERATION_CONFLICT' });
     const list = await store.products({ limit: 100, offset: 0 }, false), item = list.items.find((row) => row.id === value.id);
     assert.equal(Object.hasOwn(item, 'costCents'), false); assert.equal(Object.hasOwn(item.variants[0], 'stock'), false); assert.equal(item.variants[0].available, 1);
+    const exact = await store.products(schema.shopProductListQuery.parse({ id: value.id, limit: '1' }), false);
+    assert.deepEqual(exact.items, [item]);
+    assert.deepEqual((await store.products({ id: randomUUID() }, false)).items, []);
     assert.equal(Object.hasOwn(order.items[0], 'costCents'), false); assert.equal(Object.hasOwn(order, 'requestHash'), false);
     await assert.rejects(purchase(value, { buyer: other, quantity: 2 }), { code: 'SHOP_OUT_OF_STOCK' });
     assert.equal((await store.orders(other.id, { limit: 25, offset: 0 })).items.some((row) => row.id === order.id), false);

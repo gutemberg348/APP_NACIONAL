@@ -69,7 +69,8 @@ test('webhook provisioning creates the app endpoint and preserves paused queues 
   const api = { request: async (path, options) => { calls.push({ path, options }); return options ? { id } : { data: [] }; } };
   assert.equal((await configureAsaasWebhook(api, settings)).created, true);
   assert.equal(calls[1].options.body.authToken, settings.ASAAS_WEBHOOK_TOKEN); assert.equal(calls[1].options.body.sendType, 'SEQUENTIALLY'); assert.ok(asaasEvents.includes('PAYMENT_RECEIVED'));
-  const update = { request: async (path, options) => { if (!options) return { data: [{ id, name: 'SocioEsporte-sandbox', interrupted: true }] }; assert.equal(path, `/webhooks/${id}`); assert.equal(options.method, 'PUT'); assert.equal(options.body.interrupted, undefined); return { id }; } };
+  assert.equal(calls[1].options.body.name, 'SocioCanario-sandbox');
+  const update = { request: async (path, options) => { if (!options) return { data: [{ id, name: 'SocioCanario-sandbox', interrupted: true }] }; assert.equal(path, `/webhooks/${id}`); assert.equal(options.method, 'PUT'); assert.equal(options.body.interrupted, undefined); return { id }; } };
   assert.equal((await configureAsaasWebhook(update, settings)).interrupted, true);
   await assert.rejects(configureAsaasWebhook(api, { ...settings, ASAAS_WEBHOOK_URL: 'http://localhost/v1/payments/webhook' }));
 });

@@ -1,4 +1,4 @@
-package br.com.esporte.bilheteria.smart;
+package br.com.nacional.bilheteria.smart;
 
 import android.app.*;
 import android.os.Bundle;
@@ -11,7 +11,7 @@ import java.util.*;
 import java.util.concurrent.*;
 import org.json.*;
 import br.com.uol.pagseguro.plugpagservice.wrapper.*;
-import static br.com.esporte.bilheteria.smart.CounterApi.obj;
+import static br.com.nacional.bilheteria.smart.CounterApi.obj;
 
 public final class CounterActivity extends Activity {
     private static final ExecutorService worker = Executors.newSingleThreadExecutor();

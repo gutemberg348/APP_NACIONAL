@@ -16,7 +16,7 @@ export function createShippingProvider({ settings, fetch: fetchImpl = globalThis
       const body = { from: { postal_code: origin }, to: { postal_code: destination }, products: items.map(({ variant, quantity }) => ({ id: variant.id, width: variant.product.widthCm, height: variant.product.heightCm, length: variant.product.lengthCm, weight: variant.product.weightGrams / 1000, insurance_value: variant.product.priceCents / 100, quantity })), ...(settings.MELHOR_ENVIO_SERVICES ? { services: settings.MELHOR_ENVIO_SERVICES } : {}), options: { receipt: false, own_hand: false } };
       let data;
       try {
-        const response = await fetchImpl(`${base}/api/v2/me/shipment/calculate`, { method: 'POST', redirect: 'error', signal: AbortSignal.timeout(10000), headers: { Authorization: `Bearer ${settings.MELHOR_ENVIO_TOKEN}`, 'Content-Type': 'application/json', Accept: 'application/json', 'User-Agent': `SocioEsporte (${settings.MELHOR_ENVIO_CONTACT_EMAIL})` }, body: JSON.stringify(body) });
+        const response = await fetchImpl(`${base}/api/v2/me/shipment/calculate`, { method: 'POST', redirect: 'error', signal: AbortSignal.timeout(10000), headers: { Authorization: `Bearer ${settings.MELHOR_ENVIO_TOKEN}`, 'Content-Type': 'application/json', Accept: 'application/json', 'User-Agent': `SocioCanario (${settings.MELHOR_ENVIO_CONTACT_EMAIL})` }, body: JSON.stringify(body) });
         if (!response.ok) throw new Error(); data = await response.json();
       } catch { throw fail('SHIPPING_UNAVAILABLE', 'Não foi possível calcular o frete agora. Tente novamente ou escolha retirada.'); }
       if (!Array.isArray(data)) throw fail('SHIPPING_INVALID_RESPONSE', 'O serviço de frete retornou uma resposta inválida.');

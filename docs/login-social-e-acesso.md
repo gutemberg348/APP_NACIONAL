@@ -1,39 +1,14 @@
 # Login, cadastro e acesso HTTPS
 
-## Corrigir o 404 do Nginx na VPS existente
-
-Em 15/11/2026, o domínio HTTPS da API respondeu HTML 404. O dump enviado confirmou os domínios Esporte no site `default`, usando o certificado `esporte-app`, mas sem `proxy_pass`. O site `escala-cicc.conf` atende outro projeto na porta 3000 e deve ser preservado.
-
-Depois de enviar estas alterações ao servidor, confira o plano:
-
-```bash
-cd /var/www/esporte_app/APP_ESPORTE
-sudo python3 scripts/configure-esporte-nginx.py
-```
-
-A execução acima é somente simulação. Para aplicar:
-
-```bash
-sudo python3 scripts/configure-esporte-nginx.py --apply
-curl -fsS https://api-esporte.testes-techcode.shop/health
-curl -fsS https://api-esporte.testes-techcode.shop/ready
-```
-
-O script mantém o certificado existente, cria `/etc/nginx/conf.d/esporte-app.conf` e remove somente os blocos `server` que atendem exclusivamente aos dois domínios Esporte dos arquivos ativos. Outros trechos do `default` continuam presentes. Recusa blocos compartilhados com outro domínio e arquivos de destino desconhecidos; não altera PM2, Docker, portas, firewall ou certificados. API aponta para `127.0.0.1:3333`; painel, para `127.0.0.1:8080`.
-
-Antes de escrever, verifica os containers pelas portas locais e salva os arquivos envolvidos em `/var/backups/esporte-nginx/<data>/`, com `manifest.json`. Depois executa `nginx -t`, recarrega o Nginx e verifica HTTPS, identidade da API, envio JSON sem credenciais e frontend. Em falha, restaura os arquivos anteriores. Não reinstale o template HTTP antigo sobre o HTTPS após executar esse reparo. Não é necessário executar Certbot novamente; o certificado e a renovação existente são preservados.
-
-O script não foi executado remotamente pelo agente. A correção da VPS depende do operador executar os comandos. Se o banco não responder em `/ready`, confira separadamente `sudo docker compose ps` e os logs da API.
-
 ## Login Google e Apple no aplicativo e no site
 
-No aplicativo instalado, os botões usam o navegador do aparelho e retornam a `nacional://auth/social`. No site, o provedor retorna à API e a API redireciona para a raiz de `SOCIAL_WEB_ORIGIN`. Ambos usam a sessão do login por e-mail. No iOS, a opção Google aparece quando a alternativa Apple está habilitada. Na raiz do site, o formulário de e-mail atende torcedores e equipe. A API retorna o cargo e a equipe segue para `/acesso/`.
+No aplicativo instalado, os botões usam o navegador do aparelho e retornam a `sociocanario://auth/social`. No site, o provedor retorna à API e a API redireciona para a raiz de `SOCIAL_WEB_ORIGIN`. Ambos usam a sessão do login por e-mail. No iOS, a opção Google aparece quando a alternativa Apple está habilitada. Na raiz do site, o formulário de e-mail atende torcedores e equipe. A API retorna o cargo e a equipe segue para `/acesso/`.
 
-Preencha o `.env` **da raiz na VPS** (o Compose repassa somente à API). Para uma API executada diretamente por Node, use `apps/api/.env`:
+Preencha o `.env` da raiz na VPS. Para execução direta por Node, use `apps/api/.env`. Substitua os dois domínios `.example` pelos endereços definitivos do Nacional.
 
 ```dotenv
-SOCIAL_PUBLIC_API_URL=https://api.esportedepatos.com.br
-SOCIAL_WEB_ORIGIN=https://esportedepatos.com.br
+SOCIAL_PUBLIC_API_URL=https://api.nacional.example
+SOCIAL_WEB_ORIGIN=https://nacional.example
 GOOGLE_CLIENT_ID=
 GOOGLE_CLIENT_SECRET=
 APPLE_SERVICE_ID=
@@ -50,24 +25,24 @@ Nenhuma credencial privada deve usar prefixo `EXPO_PUBLIC_`, ir para o app ou se
 No Google Cloud, configure o consentimento e crie um cliente OAuth do tipo **Aplicativo da Web**, pois quem troca o código é a API. Cadastre exatamente este URI de redirecionamento:
 
 ```text
-https://api.esportedepatos.com.br/v1/auth/social/google/callback
+https://api.nacional.example/v1/auth/social/google/callback
 ```
 
 Preencha o Client ID e Client Secret no servidor. Durante o modo de testes do consentimento, inclua os e-mails autorizados como usuários de teste. Esta implementação não usa o SDK nativo Google Sign-In nem exige segredo no APK. Referência: [Google OpenID Connect](https://developers.google.com/identity/openid-connect/openid-connect).
 
 ### Apple
 
-Em **Apple Developer → Certificates, Identifiers & Profiles**, use a equipe que publicou o app:
+Em **Apple Developer → Certificates, Identifiers & Profiles**, use a equipe responsável pelo app do Nacional:
 
-1. Em **Identifiers → App IDs**, abra **Socio Esporte (`vl.esporte`)**, marque **Sign in with Apple** e salve como App ID principal.
-2. Crie um **Services ID** com o identificador `vl.esporte.signin`. Abra o identificador, habilite **Sign in with Apple** e configure o App ID principal `vl.esporte`. Inclua `api.esportedepatos.com.br` em **Domains and Subdomains** e o endereço abaixo em **Return URLs**.
+1. Em **Identifiers → App IDs**, abra **Sócio Canário (`br.com.nacional.sociocanario`)**, marque **Sign in with Apple** e salve como App ID principal.
+2. Crie um **Services ID** com o identificador `br.com.nacional.sociocanario.signin`. Abra o identificador, habilite **Sign in with Apple** e configure o App ID principal `br.com.nacional.sociocanario`. Inclua `api.nacional.example` em **Domains and Subdomains** e o endereço abaixo em **Return URLs**.
 3. Em **Keys → +**, crie uma chave com a capacidade **Sign in with Apple** associada ao App ID principal. Anote o **Key ID** e baixe a chave `.p8`. A chave de App Store Connect usada pelo Expo Submit tem outra finalidade. [Configuração para web da Apple](https://developer.apple.com/help/account/capabilities/configure-sign-in-with-apple-for-the-web/)
 
 ```text
-https://api.esportedepatos.com.br/v1/auth/social/apple/callback
+https://api.nacional.example/v1/auth/social/apple/callback
 ```
 
-No `.env` da VPS, use `APPLE_SERVICE_ID=vl.esporte.signin`, o Team ID da equipe em `APPLE_SIGN_IN_TEAM_ID` e o ID da chave de login em `APPLE_SIGN_IN_KEY_ID`. No PowerShell, copie a chave em base64 para colar em `APPLE_SIGN_IN_PRIVATE_KEY_BASE64`.
+No `.env` da VPS, use `APPLE_SERVICE_ID=br.com.nacional.sociocanario.signin`, o Team ID da equipe em `APPLE_SIGN_IN_TEAM_ID` e o ID da chave de login em `APPLE_SIGN_IN_KEY_ID`. No PowerShell, copie a chave em base64 para colar em `APPLE_SIGN_IN_PRIVATE_KEY_BASE64`.
 
 ```powershell
 [Convert]::ToBase64String([IO.File]::ReadAllBytes('C:\caminho\AuthKey_SEUKEYID.p8')) | Set-Clipboard
@@ -88,7 +63,7 @@ sudo docker compose up -d --build api web
 sudo docker compose ps
 ```
 
-Esse comando pode interromper brevemente a API Esporte enquanto recria seu container; não administra o projeto Escala ou PM2. Nunca use `down -v` para atualizar.
+Após recriar a API, confirme o estado de `/ready`. [Deploy do Nacional](vps-docker.md)
 
 Com Google e Apple habilitados na API, gere o iOS no PowerShell a partir da raiz do projeto:
 

@@ -40,6 +40,9 @@ test('fresh container setup prepares database/admin/UID secrets and preserves th
   const first = parse(await readFile(join(temporary, '.env'), 'utf8'));
   const api = parse(await readFile(join(temporary, 'apps/api/.env'), 'utf8'));
   assert.match(first.POSTGRES_PASSWORD, /^[a-f0-9]{64}$/);
+  const localDatabase = new URL(api.DATABASE_URL);
+  assert.equal(localDatabase.port, first.POSTGRES_PORT);
+  assert.equal(localDatabase.password, first.POSTGRES_PASSWORD);
   for (const key of ['CARD_TOKEN_SECRET', 'JWT_SECRET', 'TICKET_QR_SECRET', 'SICREDI_PIX_WEBHOOK_TOKEN', 'MAIL_DATA_SECRET']) assert.ok(first[key].length >= 64);
   assert.equal(first.ADMIN_PASSWORD, api.ADMIN_PASSWORD); assert.equal(first.ADMIN_EMAIL, api.ADMIN_EMAIL);
   assert.equal(first.API_UID, String(process.getuid?.() ?? 1000)); assert.equal(first.API_GID, String(process.getgid?.() ?? 1000));

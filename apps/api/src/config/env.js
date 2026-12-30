@@ -6,7 +6,7 @@ config({ path: fileURLToPath(new URL('../../.env', import.meta.url)), quiet: tru
 const schema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   HOST: z.string().default('0.0.0.0'),
-  PORT: z.coerce.number().int().min(1).max(65535).default(3333),
+  PORT: z.coerce.number().int().min(1).max(65535).default(3343),
   TRUST_PROXY: z.union([z.enum(['false', 'loopback']), z.ipv4(), z.ipv6()]).default('false'),
   DATABASE_URL: z.string().startsWith('postgresql://'),
   CORS_ORIGINS: z.string().default('http://localhost:8081,http://localhost:8082'),
@@ -31,7 +31,7 @@ const schema = z.object({
   PAGBANK_TERMINAL_TOKEN: z.union([z.literal(''), z.string().regex(/^[A-Za-z0-9_-]{32,128}$/)]).default(''),
   PAGBANK_ENV: z.enum(['sandbox', 'production']).default('sandbox'),
   PAGBANK_DATA_SECRET: z.union([z.literal(''), z.string().regex(/^[a-fA-F0-9]{64}$/)]).default(''),
-  PAGBANK_PUBLIC_API_ORIGIN: z.string().default('https://api.esportedepatos.com.br'),
+  PAGBANK_PUBLIC_API_ORIGIN: z.string().default(''),
   SICREDI_PIX_ENV: z.enum(['sandbox', 'production']).default('sandbox'),
   SICREDI_PIX_API_URL: z.string().default(''),
   SICREDI_PIX_AUTH_URL: z.string().default(''),
@@ -43,7 +43,7 @@ const schema = z.object({
   SICREDI_PIX_CHAIN_PATH: z.string().default(''),
   SICREDI_PIX_CERT_PASSPHRASE: z.string().default(''),
   SICREDI_PIX_TIMEOUT_MS: z.coerce.number().int().min(1000).max(30000).default(10000),
-  SICREDI_PIX_TXID_PREFIX: z.string().regex(/^[A-Za-z0-9]{1,3}$/).default('ESP'),
+  SICREDI_PIX_TXID_PREFIX: z.string().regex(/^[A-Za-z0-9]{1,3}$/).default('NAC'),
   SICREDI_PIX_WEBHOOK_TOKEN: z.string().default(''),
   SICREDI_PIX_WEBHOOK_URL: z.string().default(''),
   PAYMENT_WORKER_INTERVAL_MS: z.coerce.number().int().min(1000).max(60000).default(3000),
@@ -62,10 +62,10 @@ const schema = z.object({
   SMTP_USER: z.string().default(''),
   SMTP_PASSWORD: z.string().default(''),
   SMTP_FROM_EMAIL: z.union([z.literal(''), z.email()]).default(''),
-  SMTP_FROM_NAME: z.string().max(100).default('Sócio Esporte'),
+  SMTP_FROM_NAME: z.string().max(100).default('Sócio Canário'),
   MAIL_DATA_SECRET: z.string().default(''),
   PASSWORD_RESET_PUBLIC_URL: z.url().default('http://localhost:8081/reset-password'),
-  PRIVACY_CONTACT_EMAIL: z.email().default('comercial@topnetpb.com.br'),
+  PRIVACY_CONTACT_EMAIL: z.email().default('privacidade@nacional.example'),
   INVITATION_PUBLIC_URL: z.url().refine(value => { const u = new URL(value); return ['http:', 'https:'].includes(u.protocol) && !u.username && !u.password && !u.search && !u.hash && u.pathname === '/app'; }, 'Use a URL pública do aplicativo terminada em /app.').default('http://localhost:8081/app'),
   PASSWORD_RESET_TTL_MINUTES: z.coerce.number().int().min(5).max(30).default(15),
   MAIL_WORKER_INTERVAL_MS: z.coerce.number().int().min(1000).max(60000).default(3000),
@@ -85,9 +85,11 @@ export function parseEnv(input) {
     throw new Error('O simulador de pagamentos não pode ser habilitado em produção.');
   }
   if (result.PAYMENT_MODE === 'pagbank' && !result.PAGBANK_DATA_SECRET) throw new Error('Gere PAGBANK_DATA_SECRET com 32 bytes aleatórios em hexadecimal para ativar o PagBank.');
+  if (result.PAGBANK_PUBLIC_API_ORIGIN || result.PAGBANK_DATA_SECRET) {
+    const origin = URL.parse(result.PAGBANK_PUBLIC_API_ORIGIN);
+    if (origin?.protocol !== 'https:' || origin.username || origin.password || origin.pathname !== '/' || origin.search || origin.hash) throw new Error('PAGBANK_PUBLIC_API_ORIGIN precisa ser a origem pública HTTPS da API.');
+  }
   if (result.PAGBANK_DATA_SECRET) {
-    const origin = new URL(result.PAGBANK_PUBLIC_API_ORIGIN);
-    if (origin.protocol !== 'https:' || origin.username || origin.password || origin.pathname !== '/' || origin.search || origin.hash) throw new Error('PAGBANK_PUBLIC_API_ORIGIN precisa ser a origem pública HTTPS da API.');
     if ([result.JWT_SECRET, result.CARD_TOKEN_SECRET, result.TICKET_QR_SECRET, result.MAIL_DATA_SECRET, result.PAGBANK_TERMINAL_TOKEN].includes(result.PAGBANK_DATA_SECRET)) throw new Error('PAGBANK_DATA_SECRET deve ser exclusivo do PagBank.');
   }
   const sicrediKeys = ['SICREDI_PIX_CLIENT_ID', 'SICREDI_PIX_CLIENT_SECRET', 'SICREDI_PIX_RECEIVING_KEY', 'SICREDI_PIX_CERT_PATH', 'SICREDI_PIX_KEY_PATH'];

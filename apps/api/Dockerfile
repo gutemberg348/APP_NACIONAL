@@ -33,7 +33,7 @@ RUN node scripts/check-image-runtime.mjs --require-local-build
 
 FROM runtime
 RUN apk add --no-cache libwebpdemux libwebpmux
-ENV NODE_ENV=production
+ENV NODE_ENV=production PORT=3333
 WORKDIR /app
 COPY --from=build --chown=node:node /app /app
 COPY --from=build /opt/vips/lib /opt/vips/lib

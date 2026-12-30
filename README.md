@@ -1,8 +1,8 @@
-# App de clubes • Esporte de Patos
+# Nacional de Patos • Sócio Canário
 
-[Login/cadastro, Google e Apple e correção do HTTPS da API](docs/login-social-e-acesso.md): configuração dos provedores, migration aditiva e reparo do Nginx sem substituir os hosts de outros projetos.
+[Login social Google e Apple](docs/login-social-e-acesso.md)
 
-Identidade inicial: **Esporte Clube de Patos**, em vermelho/vinho e com escudo transparente no cabeçalho. A apresentação fica centralizada em `packages/shared/brands.json`, com perfis `esporte` e `nacional`; o app seleciona por `EXPO_PUBLIC_CLUB`. [Configuração por clube e limites desta base](docs/identidade-clubes.md).
+O app usa a marca verde, o escudo do Nacional e o programa Sócio Canário. [Identidade, identificadores e tenant](docs/identidade-clubes.md)
 
 App React Native/Expo com TypeScript, API JavaScript com **Express 5**, Prisma 7 e PostgreSQL 17 em Docker. O padrão é **login e dados reais**, com administração de jogos, setores, planos, associações e ingressos.
 
@@ -10,7 +10,7 @@ O app usa **Expo SDK 58** (`expo ~58.0.22`), React Native 0.88.1 e React 19.3.0,
 
 Autenticação com JWT de 15 minutos, refresh rotativo de sessão, logout com revogação, saída de todos os dispositivos e troca de senha. O app renova os tokens e oferece **Perfil → Segurança**. Após aplicar a nova migration, sessões antigas exigem login novamente. [Contrato e configuração de autenticação](docs/authentication.md).
 
-O visual atual usa a referência vermelha do Esporte, com escudo PNG de fundo externo transparente, DM Sans/Manrope, temas, cinco abas, carteirinha e Show da Torcida. A base anterior [naca-digital](naca-digital/README.md) e `base.js` foram preservados, e o perfil visual Nacional segue disponível por configuração. A adaptação visual ainda precisa de revisão em aparelho.
+A apresentação inclui temas claro e escuro, carteirinha digital e Fan Zone. [Material visual de referência](naca-digital/README.md)
 
 ## Preparar e executar
 
@@ -23,7 +23,7 @@ npm run db:up
 npm run db:prepare
 ```
 
-`setup` mantém os `.env` existentes e gera uma senha administrativa local quando necessário. `db:prepare` gera Prisma, aplica migrations e cria o administrador, a instituição e o plano inicial. **Não cria contas de torcedores nem jogos fictícios.** Não inicia app/API/Docker.
+`setup` gera a senha do PostgreSQL e preenche a URL local da API a partir dela. Configurações personalizadas nos arquivos `.env` são preservadas. `db:prepare` gera Prisma, aplica migrations e cria o administrador, a instituição e o plano inicial. **Não cria contas de torcedores nem jogos fictícios.** Não inicia app/API/Docker.
 
 Login master da empresa (`OWNER`) após `npm run db:bootstrap`: `ADMIN_EMAIL` e `ADMIN_PASSWORD` de [apps/api/.env](apps/api/.env). O e-mail local inicial é `admin@nacional.local`; a senha local foi gerada aleatoriamente. Torcedores criam suas contas pela tela **Quero me cadastrar**. O cadastro público nunca cria um administrador.
 
@@ -39,23 +39,23 @@ npm run dev:mobile
 
 `npm run dev:api` usa um processo estável, sem reiniciar ao salvar arquivos. A recarga automática é opcional em `npm run dev:api:watch`; esse modo pode interromper requisições durante a troca do processo. Se o terminal já estava em watch, encerre-o com Ctrl+C e execute `npm run dev:api` uma vez para ativar o modo estável. [Diagnóstico e estabilidade da API](docs/api-estabilidade.md).
 
-Ou use `npm run web` para o app/painel no navegador. A API usa `http://localhost:3333`, e o PostgreSQL usa `localhost:55432`. `GET /health` verifica a API; `GET /ready` também verifica o banco.
+Ou use `npm run web` para o app/painel no navegador. A API usa `http://localhost:3343`, e o PostgreSQL usa `localhost:55442`. `GET /health` verifica a API; `GET /ready` também verifica o banco.
 
 O login ADMIN abre o painel na versão web. Se o Expo já estiver usando 8081, a versão web pode abrir em 8082; as duas origens locais estão previstas no `CORS_ORIGINS`. Ao usar outro IP/porta, inclua a origem exata na configuração da API e recarregue-a.
 
 No navegador, `/` abre o app do torcedor. Em `/acesso/`, o cargo abre a portaria, a bilheteria, o caixa, a administração do time ou a administração geral da empresa. Contas GATE abrem diretamente a portaria também no app. A sessão web é preservada ao atualizar. [Acesso administrativo](docs/admin-login.md) e [portaria V1](docs/ingresso-v1.md).
 
-O admin tem identidade própria com fonte Inter, paleta neutra, detalhes na cor do clube (vermelho no Esporte) e temas claro/escuro independentes. No PC, a partir de 1024 px, ocupa a largura da janela e usa menu lateral recolhível, visão geral e tabelas. No celular, o menu abre pela lateral e as consultas usam cartões. Os formulários se adaptam à largura disponível. [Organização do painel administrativo](docs/admin-desktop.md).
+O admin tem identidade própria com fonte Inter, paleta neutra, detalhes na cor do clube (verde do Nacional) e temas claro/escuro independentes. No PC, a partir de 1024 px, ocupa a largura da janela e usa menu lateral recolhível, visão geral e tabelas. No celular, o menu abre pela lateral e as consultas usam cartões. Os formulários se adaptam à largura disponível. [Organização do painel administrativo](docs/admin-desktop.md).
 
 Em `apps/mobile/.env`:
 
 ```dotenv
 EXPO_PUBLIC_DEMO_MODE=false
-EXPO_PUBLIC_API_URL=http://localhost:3333/v1
+EXPO_PUBLIC_API_URL=http://localhost:3343/v1
 EXPO_PUBLIC_API_HOST_MODE=local
 ```
 
-Mantenha `http://localhost:3333/v1` durante o desenvolvimento para não fixar o IP atribuído pelo Wi-Fi. No Expo Go nativo, localhost é resolvido automaticamente para o host atual do Expo. Na web em desenvolvimento, usa o endereço pelo qual o navegador abriu o painel: localhost no próprio PC ou o IP atual no outro aparelho. Com `EXPO_PUBLIC_API_HOST_MODE=local`, um IP privado antigo também acompanha o host atual do Expo/navegador. Para uma API em outra máquina ou um emulador com `http://10.0.2.2:3333/v1`, use `EXPO_PUBLIC_API_HOST_MODE=configured` para preservar exatamente o endereço. O modo `auto` adapta somente localhost; APIs públicas remotas e builds de produção são preservados em todos os modos. A API em `NODE_ENV=development` aceita os IPs atuais do próprio computador nas mesmas portas web já autorizadas para localhost; em produção, só vale `CORS_ORIGINS` explícito. Para builds instalados, configure o endereço acessível da API.
+Mantenha `http://localhost:3343/v1` durante o desenvolvimento para não fixar o IP atribuído pelo Wi-Fi. No Expo Go nativo, localhost é resolvido automaticamente para o host atual do Expo. Na web em desenvolvimento, usa o endereço pelo qual o navegador abriu o painel: localhost no próprio PC ou o IP atual no outro aparelho. Com `EXPO_PUBLIC_API_HOST_MODE=local`, um IP privado antigo também acompanha o host atual do Expo/navegador. Para uma API em outra máquina ou um emulador com `http://10.0.2.2:3343/v1`, use `EXPO_PUBLIC_API_HOST_MODE=configured` para preservar exatamente o endereço. O modo `auto` adapta somente localhost; APIs públicas remotas e builds de produção são preservados em todos os modos. A API em `NODE_ENV=development` aceita os IPs atuais do próprio computador nas mesmas portas web já autorizadas para localhost; em produção, só vale `CORS_ORIGINS` explícito. Para builds instalados, configure o endereço acessível da API.
 
 Se a tela mostrar um IP antigo, recarregue com **Ctrl+F5**. Se o Expo ainda entregar a configuração antiga, pare apenas o Expo e execute `npm run web:clear`. Use `npm run api:check` para verificar IPs atuais, `/health`, `/ready` e o envio JSON em `/connection-check`, sem iniciar ou reiniciar serviços. `/health` e `/ready` respondendo 200 indicam que API e banco estão acessíveis pelo endereço local; um endereço antigo no cliente deve ser corrigido no app/cache, sem reiniciar o PostgreSQL por esse motivo. Prefira abrir o painel neste PC em `http://localhost:8081/acesso/`.
 
@@ -81,7 +81,7 @@ Detalhes de uso e limites: [contas e ingressos](docs/real-accounts-ticketing.md)
 
 ## Cashback/Pix
 
-Carteira em reais separada dos pontos Zezito. O modelo B gera a venda no caixa e vincula o torcedor por código da carteira ou QR da venda. O modelo A com QR fixo usa o mesmo motor e começa desativado por loja.
+Carteira em reais separada dos Pontos do Naça. O modelo B gera a venda no caixa e vincula o torcedor por código da carteira ou QR da venda. O modelo A com QR fixo usa o mesmo motor e começa desativado por loja.
 
 Para o Pix de ingressos e loja, a integração Sicredi está preparada. A API Pix de recebimento não executa split de parceiros: o cashback real fica bloqueado nesse modo. A simulação continua exclusiva de `PAYMENT_MODE=demo` fora de produção. [Pix Sicredi e limites](docs/sicredi-pix.md).
 
@@ -129,13 +129,13 @@ npm run db:down             # Parar PostgreSQL, preservando volume
 
 Para revisar a referência sem API, altere explicitamente `EXPO_PUBLIC_DEMO_MODE=true`. Dados desse modo ficam na sessão; o tema fica no dispositivo. `db:seed` é opcional e não substitui o bootstrap do administrador.
 
-Para gerar um APK Android, execute **`npm run local:app`** na raiz. O resultado fica em `dist/android/socio-esporte-release.apk`. [Build local, assinatura e AAB](docs/app-android-local.md)
+Na raiz, use **`npm run local:app`** para gerar o APK instalável em `dist/android/nacional-de-patos-release.apk`. Use **`npm run local:app -- --aab`** para gerar o arquivo da Play Store em `dist/android/br.com.nacional.sociocanario.aab`. [Build local e assinatura](docs/app-android-local.md)
 
-Para a App Store, o perfil [production](apps/mobile/eas.json) gera um IPA de distribuição com o Bundle ID `vl.esporte` e a API de produção. Execute os comandos em `apps/mobile` pelo Windows. Vincule o projeto à organização Expo com `npx eas-cli@latest init` na primeira vez. Depois use `npx eas-cli@latest build --platform ios --profile production`. Com o app cadastrado no App Store Connect, use `npx eas-cli@latest submit --platform ios --profile production` e selecione o build. O arquivo processado aparece no TestFlight. [Build em monorepo](https://docs.expo.dev/build-reference/build-with-monorepos/) · [Envio para iOS](https://docs.expo.dev/submit/ios/)
+O perfil `production` usa o bundle ID `br.com.nacional.sociocanario`. Cadastre o projeto EAS, a URL da API e o Apple ID do Nacional para gerar o IPA e enviá-lo ao TestFlight. [Build e envio iOS](docs/app-ios-eas.md)
 
-Para exportar o JavaScript, use `npm run export --workspace @nacional/mobile`. A câmera requer permissão. O esquema `nacional://` exige uma instalação com o esquema registrado.
+Para exportar o JavaScript, use `npm run export --workspace @nacional/mobile`. A câmera requer permissão. O esquema `sociocanario://` exige uma instalação com o esquema registrado.
 
-A implantação na VPS usa três containers: PostgreSQL, API Node/Express e frontend web estático. `docker compose up -d --build` prepara os três; o Nginx existente encaminha os domínios para as portas locais 3333 e 8080. O PM2 do outro projeto permanece separado. [Guia Ubuntu, domínios, certificados e atualização](docs/vps-docker.md). A API aplica migrations antes de iniciar; o bootstrap administrativo é um passo explícito e preserva contas existentes.
+Na VPS, o projeto Docker `nacional-patos` usa PostgreSQL, API e frontend web próprios. Configure os domínios definitivos e o HTTPS antes de publicar. [Guia de deploy](docs/vps-docker.md)
 
 Documentação: [API](docs/api.md), [arquitetura](docs/architecture.md), [validação](docs/validation.md) e [etapas restantes](docs/roadmap.md).
 
@@ -147,7 +147,7 @@ Para o Pix automático, configure [PagBank](docs/pagbank-pix.md) ou [Sicredi](do
 
 Loja oficial: [produtos, variações, estoque, pedidos, checkout, Pix, Melhor Envio e modo de loja externa](docs/loja.md). Aplique a migration `20261106020000_shop` com `npm run db:deploy` e configure **Loja** no admin. CPF/CNPJ, telefone, CEP e valores em reais usam máscaras compartilhadas em `packages/shared/forms.js`.
 
-Catálogo do Esporte: [cinco produtos de teste, imagens hospedadas na API e seed idempotente](docs/catalogo-esporte-teste.md).
+[Dados de teste para ingressos e loja](docs/testes-app-loja-google.md)
 
 Financeiro dos ingressos: [empresa 10%, time 90%, tarifas do gateway e repasse semanal manual](docs/financeiro-ingressos.md). Configure em **Admin → Financeiro → Configurações**; registre transferências já realizadas em **Repasses**. Registros não enviam dinheiro e não apagam o histórico.
 

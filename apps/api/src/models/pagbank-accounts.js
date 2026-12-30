@@ -14,7 +14,9 @@ const renewalAt = (now, seconds) => new Date(now.getTime() + Math.max(1, seconds
 export function createPagBankAccounts(db, settings, { api = createPagBankClient(settings.PAGBANK_ENV), now = () => new Date() } = {}) {
   const scope = { tenantSlug: settings.TENANT_SLUG, environment: settings.PAGBANK_ENV };
   const where = { tenantSlug_environment: scope };
-  const redirectUri = new URL('/v1/payments/pagbank/connect/callback', settings.PAGBANK_PUBLIC_API_ORIGIN).href;
+  const redirectUri = settings.PAGBANK_PUBLIC_API_ORIGIN
+    ? new URL('/v1/payments/pagbank/connect/callback', settings.PAGBANK_PUBLIC_API_ORIGIN).href
+    : '';
   const cipher = settings.PAGBANK_DATA_SECRET && createJsonCipher(settings.PAGBANK_DATA_SECRET);
   const audit = (tx, actorId, action, details = {}) => tx.auditLog.create({ data: { actorId, action, entityId: scope.tenantSlug, details: { environment: scope.environment, ...details } } });
 

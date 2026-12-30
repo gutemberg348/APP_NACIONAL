@@ -1,9 +1,9 @@
 import { MembershipScreen } from '../screens/MembershipScreen';
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { View, Pressable, StyleSheet, useWindowDimensions, Linking, Platform } from 'react-native';
+import { BlurTargetView } from 'expo-blur';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useReducedMotion } from 'react-native-reanimated';
 import { Sun, Moon, Bell, Ellipsis, Crown } from 'lucide-react-native';
 import type { Tab, Partner } from '@nacional/shared/types';
@@ -24,6 +24,7 @@ import { ClubLoading } from '../components/ClubArrival';
 import { ClubOpening } from '../components/ClubOpening';
 import { ClubTabs } from './ClubTabs';
 import { PatinhoAssistant } from '../components/PatinhoAssistant';
+import { pendingFanDestination, type FanCheckout, type FanDestination } from '../services/patinho';
 import { GuestNavigator, browserAuthMode } from './GuestNavigator';
 import { NewsScreen } from '../screens/NewsScreen';
 import { AdminLoginScreen } from '../screens/AdminLoginScreen';
@@ -36,7 +37,7 @@ import { AdminScreen } from '../screens/AdminScreen';
 import { TicketsScreen } from '../screens/TicketsScreen';
 import { SecurityScreen } from '../screens/SecurityScreen';
 import { ShopScreen } from '../screens/ShopScreen';
-import { Crest } from '../components/Crest';
+import { Crest, CrestBadge } from '../components/Crest';
 import { Text } from '../components/Typography';
 import { BusinessInvitationPage, ReferralSheet } from '../components/ReferralSheet';
 import { FeatureSheet } from '../components/FeatureSheet';
@@ -80,7 +81,7 @@ export function AppNavigator({ fontsReady }: { fontsReady: boolean }) {
 
   return <View style={[layout.fill, { backgroundColor: colors.outer }]}>
     <View style={launching ? layout.hidden : layout.fill}>
-      {fontsReady ? <AppRoutes launching={launching} recovery={recovery} /> : <ClubLoading label="Carregando Sócio Esporte…" />}
+      {fontsReady ? <AppRoutes launching={launching} recovery={recovery} /> : <ClubLoading label={`Carregando ${club.appName}…`} />}
     </View>
     {launching && <ClubOpening animate={opening === 'playing'} onComplete={finishOpening} onSkip={() => closeOpening('skipped')} />}
   </View>;
@@ -90,6 +91,10 @@ function AppRoutes({ launching, recovery }: { launching: boolean; recovery: Retu
   const { colors, isDark } = useTheme();
   const { member, loading, bootError, retry, demoMode, resumeDemo, clearSession } = useSession();
   const { portal, navigate } = useWebPortal();
+  const [afterLogin, setAfterLogin] = useState<FanDestination | null>(pendingFanDestination);
+  const rememberDestination = useCallback((value: FanDestination | null) => {
+    setAfterLogin(pendingFanDestination(value));
+  }, []);
   useEffect(() => {
     if (member && browserAuthMode()) window.history.replaceState(null, '', '/');
   }, [member?.id]);
@@ -114,10 +119,10 @@ function AppRoutes({ launching, recovery }: { launching: boolean; recovery: Retu
   }
   if (member?.role === 'CASHIER') return <PaymentsProvider><CashierScreen /></PaymentsProvider>;
   return <View style={{ flex: 1, backgroundColor: colors.outer, alignItems: 'center' }}><StatusBar style={isDark ? 'light' : 'dark'} /><SafeAreaView edges={member?.role === 'ADMIN' ? [] : ['top']} style={{ flex: 1, width: '100%', maxWidth: member?.role === 'ADMIN' ? undefined : 448, backgroundColor: colors.background }}>
-    {loading ? <ClubLoading label="Carregando Sócio Esporte…" /> : bootError ? <View style={[layout.center, { padding: 32, gap: 16 }]}><Text style={{ color: colors.danger, textAlign: 'center' }}>{bootError}</Text><Button label="Tentar novamente" onPress={() => void retry()} /></View> : member ? <ClubProvider><PaymentsProvider><MainNavigator /></PaymentsProvider></ClubProvider> : demoMode ? <View style={[layout.center, { padding: 32, gap: 22 }]}><Crest size={78} height={98} /><Text heading style={{ color: colors.text, fontSize: 28, lineHeight: 36, fontWeight: '800', textAlign: 'center' }}>Sua torcida está aqui.</Text><Button label={`Voltar ao ${club.shortName}`} onPress={resumeDemo} /></View> : <GuestNavigator launching={launching} />}
+    {loading ? <ClubLoading label={`Carregando ${club.appName}…`} /> : bootError ? <View style={[layout.center, { padding: 32, gap: 16 }]}><Text style={{ color: colors.danger, textAlign: 'center' }}>{bootError}</Text><Button label="Tentar novamente" onPress={() => void retry()} /></View> : member ? <ClubProvider><PaymentsProvider><MainNavigator afterLogin={afterLogin} onConsumeDestination={rememberDestination} /></PaymentsProvider></ClubProvider> : demoMode ? <View style={[layout.center, { padding: 32, gap: 22 }]}><Crest size={78} height={98} /><Text heading style={{ color: colors.text, fontSize: 28, lineHeight: 36, fontWeight: '800', textAlign: 'center' }}>Sua torcida está aqui.</Text><Button label={`Voltar ao ${club.shortName}`} onPress={resumeDemo} /></View> : <GuestNavigator launching={launching} onContinueAfterLogin={rememberDestination} />}
   </SafeAreaView></View>;
 }
-function MainNavigator() {
+function MainNavigator({ afterLogin, onConsumeDestination }: { afterLogin: FanDestination | null; onConsumeDestination: (value: null) => void }) {
   const { colors, isDark, toggle } = useTheme();
   const { member } = useSession();
   const { data, error, loading, refresh } = useClub();
@@ -131,14 +136,18 @@ function MainNavigator() {
   const [initialQr, setInitialQr] = useState('');
   const [fanTab, setFanTab] = useState('Jogar');
   const [fanBackTab, setFanBackTab] = useState<Exclude<Tab, 'fanzone'>>('home');
-  const [ticketSection, setTicketSection] = useState<TicketSection>('catalog');
+  const [ticketView, setTicketView] = useState<{ section: TicketSection; matchId?: string }>({ section: 'catalog' });
+  const [checkoutRequest, setCheckoutRequest] = useState<FanCheckout | null>(null);
+  const checkoutResumed = useCallback(() => setCheckoutRequest(null), []);
+  const [productFocus, setProductFocus] = useState<{ id: string } | null>(null);
   const [stadium, setStadium] = useState(false);
   const [feature, setFeature] = useState<string | null>(null);
   const [partner, setPartner] = useState<Partner | null>(null);
   const [referral, setReferral] = useState<'FRIEND' | 'BUSINESS' | 'PARTNER' | null>(null);
+  const tabBlurTarget = useRef<React.ComponentRef<typeof View>>(null);
   function openSale(qr: string) { setInitialQr(qr); setPaymentPage('cashback'); setSchool(false); }
   useEffect(() => {
-    const handle = (url: string | null | undefined) => { if (url?.startsWith('nacional://sale/') || url?.startsWith('nacional://merchant/')) openSale(url); };
+    const handle = (url: string | null | undefined) => { if (url && /^(sociocanario|nacional):\/\/(sale|merchant)\//.test(url)) openSale(url); };
     void Linking.getInitialURL().then(handle).catch(() => {});
     const subscription = Linking.addEventListener('url', ({ url }) => handle(url));
     return () => subscription.remove();
@@ -153,11 +162,11 @@ function MainNavigator() {
   function open(name: string) {
     if (name === 'Vantagens') { setTab('benefits'); setPaymentPage(null); setSchool(false); return; }
     if (['Seja sócio', 'Meu plano'].includes(name)) { setPaymentPage('membership'); setSchool(false); return; }
-    if (['Loja', 'Boutique'].includes(name)) { setTab('shop'); setPaymentPage(null); setSchool(false); return; }
+    if (['Loja', 'Boutique'].includes(name)) { setProductFocus(null); setTab('shop'); setPaymentPage(null); setSchool(false); return; }
     if (name === 'Fan Zone') { openFanZone('Missões'); return; }
     if (name === 'Segurança') { setPaymentPage('security'); setSchool(false); return; }
     if (name === 'Administração') { setAdmin(true); return; }
-    if (['Meus ingressos', 'Ingressos', 'Tabela'].includes(name)) { setTicketSection(name === 'Meus ingressos' ? 'orders' : 'catalog'); setPaymentPage('tickets'); setSchool(false); setAdmin(false); return; }
+    if (['Meus ingressos', 'Ingressos', 'Tabela'].includes(name)) { setTicketView({ section: name === 'Meus ingressos' ? 'orders' : 'catalog' }); setPaymentPage('tickets'); setSchool(false); setAdmin(false); return; }
     if (name === 'Cashback' || name === 'Economia') { setInitialQr(''); setPaymentPage('cashback'); setSchool(false); }
     else if (name === 'Caixa do parceiro') { setPaymentPage('merchant'); setSchool(false); }
     else if (name === club.schoolName || name === 'Ninho do Canário') { setPaymentPage(null); setSchool(true); }
@@ -165,6 +174,35 @@ function MainNavigator() {
     else if (name === 'Prêmios') openFanZone('Prêmios');
     else setFeature(name);
   }
+  function openAssistantDestination(destination: FanDestination) {
+    switch (destination.type) {
+      case 'tickets': return open('Ingressos');
+      case 'orders': return open('Meus ingressos');
+      case 'membership': return open('Seja sócio');
+      case 'shop': return open('Loja');
+      case 'checkout':
+        setCheckoutRequest(destination);
+        return;
+      case 'match':
+        open('Ingressos');
+        setTicketView({ section: 'catalog', matchId: destination.id });
+        return;
+      case 'product':
+        open('Loja');
+        setProductFocus({ id: destination.id });
+        return;
+      case 'wallet':
+      case 'news':
+        setPaymentPage(null);
+        setSchool(false);
+        setTab(destination.type === 'wallet' ? 'card' : 'news');
+    }
+  }
+  useEffect(() => {
+    if (!afterLogin) return;
+    openAssistantDestination(afterLogin);
+    onConsumeDestination(null);
+  }, [afterLogin, onConsumeDestination]);
   const activeTab = paymentPage || school ? null : tab === 'fanzone' ? 'profile' : tab;
   const compact = height < 720;
   const roundButton = { width: width <= 360 ? 34 : 39, height: width <= 360 ? 34 : 39, borderRadius: 24, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.soft, alignItems: 'center' as const, justifyContent: 'center' as const };
@@ -172,16 +210,16 @@ function MainNavigator() {
   return <View style={{ flex: 1, width: '100%', maxWidth: 448, alignSelf: 'center', paddingTop: member?.role === 'ADMIN' ? insets.top : 0 }}>
     <View style={{ paddingHorizontal: width <= 360 ? 14 : 20, paddingVertical: compact ? 11 : 15, borderBottomWidth: 1, borderBottomColor: colors.border, backgroundColor: colors.header, flexDirection: 'row', alignItems: 'center', gap: width <= 360 ? 7 : 10 }}>
       <Pressable accessibilityRole="button" accessibilityLabel="Voltar ao início" onPress={() => { setTab('home'); setSchool(false); setPaymentPage(null); setAdmin(false); }} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, minWidth: 0 }}>
-        <LinearGradient colors={[colors.primaryStrong, '#d5aa64']} style={{ width: width <= 360 ? 39 : 44, height: width <= 360 ? 39 : 44, borderRadius: 25, padding: 2, alignItems: 'center', justifyContent: 'center' }}><View style={{ width: '100%', height: '100%', borderRadius: 24, backgroundColor: colors.header, alignItems: 'center', justifyContent: 'center' }}><Crest size={width <= 360 ? 29 : 33} height={width <= 360 ? 29 : 33} /></View></LinearGradient>
+        <CrestBadge size={width <= 360 ? 39 : 44} />
         <View style={{ flex: 1, minWidth: 0, gap: 1 }}><View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}><Text numberOfLines={1} style={{ color: colors.primary, fontSize: width <= 360 ? 10 : 11, fontWeight: '800', letterSpacing: 0.8, flexShrink: 1 }}>{club.supporterLabel}</Text><Crown size={11} color={colors.gold} /></View><Text numberOfLines={1} heading style={{ fontSize: width <= 360 ? 15 : 17, lineHeight: 24, color: colors.text, fontWeight: '800' }}>{member?.name.trim().split(/\s+/)[0]}</Text></View>
       </Pressable>
       {showCashback && <Pressable accessibilityRole="button" accessibilityLabel="Abrir meu cashback" onPress={() => open('Cashback')} style={{ minHeight: width <= 360 ? 34 : 39, paddingHorizontal: width <= 360 ? 9 : 12, borderRadius: 24, borderWidth: 1, borderColor: colors.brandBorder, backgroundColor: colors.primarySoft, justifyContent: 'center' }}><Text style={{ color: colors.primary, fontSize: width <= 360 ? 12 : 14, fontWeight: '800' }}>{wallet ? money(wallet.availableCents) : '—'}</Text></Pressable>}
       <View style={{ flexDirection: 'row', gap: 6 }}><Pressable onPress={toggle} accessibilityRole="button" accessibilityLabel={isDark ? 'Ativar tema claro' : 'Ativar tema escuro'} style={roundButton}>{isDark ? <Sun size={21} color={colors.gold} strokeWidth={1.6} /> : <Moon size={21} color={colors.muted} strokeWidth={1.6} />}</Pressable><Pressable onPress={() => open(tab === 'card' ? 'Opções da carteira' : 'Notificações')} accessibilityRole="button" accessibilityLabel={tab === 'card' ? 'Opções da carteira' : 'Notificações'} style={roundButton}>{tab === 'card' ? <Ellipsis size={21} color={colors.muted} /> : <Bell size={21} color={colors.muted} strokeWidth={1.6} />}</Pressable></View>
     </View>
     {error && data ? <Pressable onPress={() => void refresh()}><Text style={{ color: colors.danger, padding: 12, fontSize: 12 }}>{error} Toque para tentar novamente.</Text></Pressable> : null}
-    <View style={{ flex: 1, minHeight: 0 }}>{tab === 'news' && !school && !paymentPage ? <NewsScreen /> : !data ? <View style={[layout.center, { padding: 24, gap: 16 }]}>{loading ? <ClubLoading label="Carregando sua área…" /> : <><Text style={{ color: colors.danger, textAlign: 'center' }}>{error}</Text><Button label="Tentar novamente" onPress={() => void refresh()} /></>}</View> : paymentPage === 'membership' ? <MembershipScreen onBack={() => { setPaymentPage(null); void refresh(); }} /> : paymentPage === 'security' ? <SecurityScreen onBack={() => setPaymentPage(null)} /> : paymentPage === 'tickets' ? <TicketsScreen initialSection={ticketSection} onBack={() => setPaymentPage(null)} /> : paymentPage === 'cashback' ? <CashbackScreen key={initialQr || 'wallet'} initialQr={initialQr} onBack={() => setPaymentPage(null)} /> : paymentPage === 'merchant' ? <MerchantScreen onBack={() => setPaymentPage(null)} onOpenSale={openSale} /> : school ? <SchoolScreen onBack={() => setSchool(false)} /> : tab === 'home' ? <HomeScreen onTicket={() => open('Ingressos')} onStadium={() => setStadium(true)} onFeature={open} /> : tab === 'benefits' ? <BenefitsScreen onBack={() => setTab('home')} onRefer={setReferral} onFeature={open} onPartner={setPartner} /> : tab === 'card' ? <CardScreen onPlans={() => open('Seja sócio')} /> : tab === 'shop' ? <ShopScreen onBack={() => setTab('home')} /> : tab === 'fanzone' ? <FanZoneScreen key={fanTab} initialTab={fanTab} onBack={() => setTab(fanBackTab)} onStadium={() => setStadium(true)} onFeature={open} /> : <ProfileScreen onFeature={open} />}</View>
-    <ClubTabs active={activeTab} onChange={id => { setTab(id); setSchool(false); setPaymentPage(null); setAdmin(false); }} />
-    <PatinhoAssistant />
+    <BlurTargetView ref={tabBlurTarget} style={layout.fill}>{tab === 'news' && !school && !paymentPage ? <NewsScreen /> : !data ? <View style={[layout.center, { padding: 24, gap: 16 }]}>{loading ? <ClubLoading label="Carregando sua área…" /> : <><Text style={{ color: colors.danger, textAlign: 'center' }}>{error}</Text><Button label="Tentar novamente" onPress={() => void refresh()} /></>}</View> : paymentPage === 'membership' ? <MembershipScreen onBack={() => { setPaymentPage(null); void refresh(); }} /> : paymentPage === 'security' ? <SecurityScreen onBack={() => setPaymentPage(null)} /> : paymentPage === 'tickets' ? <TicketsScreen view={ticketView} onBack={() => setPaymentPage(null)} /> : paymentPage === 'cashback' ? <CashbackScreen key={initialQr || 'wallet'} initialQr={initialQr} onBack={() => setPaymentPage(null)} /> : paymentPage === 'merchant' ? <MerchantScreen onBack={() => setPaymentPage(null)} onOpenSale={openSale} /> : school ? <SchoolScreen onBack={() => setSchool(false)} /> : tab === 'home' ? <HomeScreen onTicket={() => open('Ingressos')} onStadium={() => setStadium(true)} onFeature={open} /> : tab === 'benefits' ? <BenefitsScreen onBack={() => setTab('home')} onRefer={setReferral} onFeature={open} onPartner={setPartner} /> : tab === 'card' ? <CardScreen onPlans={() => open('Seja sócio')} /> : tab === 'shop' ? <ShopScreen focus={productFocus} onBack={() => setTab('home')} /> : tab === 'fanzone' ? <FanZoneScreen key={fanTab} initialTab={fanTab} onBack={() => setTab(fanBackTab)} onStadium={() => setStadium(true)} onFeature={open} /> : <ProfileScreen onFeature={open} />}</BlurTargetView>
+    <ClubTabs active={activeTab} blurTarget={tabBlurTarget} onChange={id => { setProductFocus(null); setTab(id); setSchool(false); setPaymentPage(null); setAdmin(false); }} />
+    <PatinhoAssistant onNavigate={openAssistantDestination} checkoutRequest={checkoutRequest} onCheckoutResumed={checkoutResumed} />
     {referral && <ReferralSheet kind={referral} onClose={() => setReferral(null)} />}{feature && <FeatureSheet key={feature} feature={feature} onClose={() => setFeature(null)} onNavigate={open} />}{partner && <PartnerSheet partner={partner} onClose={() => setPartner(null)} />}{stadium && <StadiumModal onClose={() => setStadium(false)} />}
   </View>;
 }

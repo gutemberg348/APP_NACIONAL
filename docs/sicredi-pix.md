@@ -4,20 +4,20 @@ A Sicredi está integrada ao checkout Pix de ingressos do catálogo atual do app
 
 O guia de outro projeto foi adaptado à estrutura deste repositório, conferindo os contratos de mTLS/OAuth/COB na [documentação oficial Sicredi](https://developers.sicredi.com.br/public/docs/getting-started-pix) e no [schema Pix do Banco Central](https://github.com/bacen/pix-api/blob/master/openapi.yaml). Certificados, credenciais e nomes de arquivos do outro projeto não foram copiados.
 
-## Ativar Pix na VPS do Sócio Esporte
+## Ativar Pix na VPS do Sócio Canário
 
-Use o `.env` da raiz na VPS, onde já estão os dados privados. Confira estes campos:
+Use o `.env` da raiz na VPS com as credenciais do Nacional. Nos exemplos, troque `api.nacional.example` pelo domínio definitivo da API.
 
 ```dotenv
 PAYMENT_MODE=sicredi
 SICREDI_PIX_ENV=production
-SICREDI_CERTS_DIRECTORY=/etc/nacional/certificados
-SICREDI_PIX_WEBHOOK_URL=https://api-esporte.testes-techcode.shop/v1/payments/webhooks/sicredi
+SICREDI_CERTS_DIRECTORY=/etc/nacional-patos/certificados
+SICREDI_PIX_WEBHOOK_URL=https://api.nacional.example/v1/payments/webhooks/sicredi
 ```
 
 Mantenha o Client ID, o Client Secret, a chave Pix recebedora e o token do webhook já configurados. O caminho acima é a base pública. O comando de registro anexa o token em memória.
 
-Na pasta `/var/www/esporte_app/APP_ESPORTE`, depois de subir a atualização ao Git:
+Na pasta `/var/www/nacional-patos`, depois de subir a atualização ao Git:
 
 ```bash
 git pull
@@ -48,7 +48,7 @@ Para verificar as credenciais na VPS antes de habilitar pagamentos, use os [test
 
 O bloco `SICREDI_PIX_*` já está em `apps/api/.env` com campos privados vazios e um token de webhook aleatório. O modo de pagamento existente não foi ativado/trocado automaticamente sem as credenciais. O modelo versionado fica em `apps/api/.env.example`.
 
-Na VPS, a pasta definida é **`/etc/nacional/certificados`**, criada com proprietário `server` e modo `700`. Os arquivos enviados à VPS foram identificados com os nomes `sicredi-multipag.cer`, `sicredi-multipag.key` e `sicredi-multipag-chain.cer`; ajuste o nome no caminho se os arquivos enviados tiverem outros nomes:
+Na VPS, a pasta definida é **`/etc/nacional-patos/certificados`**, criada com proprietário `server` e modo `700`. Os arquivos enviados à VPS foram identificados com os nomes `sicredi-multipag.cer`, `sicredi-multipag.key` e `sicredi-multipag-chain.cer`; ajuste o nome no caminho se os arquivos enviados tiverem outros nomes:
 
 ```dotenv
 PAYMENT_MODE=sicredi
@@ -58,11 +58,11 @@ SICREDI_PIX_AUTH_URL=https://api-pix.sicredi.com.br/oauth/token
 SICREDI_PIX_CLIENT_ID=PREENCHER
 SICREDI_PIX_CLIENT_SECRET=PREENCHER
 SICREDI_PIX_RECEIVING_KEY=PREENCHER
-SICREDI_PIX_CERT_PATH=/etc/nacional/certificados/sicredi-multipag.cer
-SICREDI_PIX_KEY_PATH=/etc/nacional/certificados/sicredi-multipag.key
-SICREDI_PIX_CHAIN_PATH=/etc/nacional/certificados/sicredi-multipag-chain.cer
+SICREDI_PIX_CERT_PATH=/etc/nacional-patos/certificados/sicredi-multipag.cer
+SICREDI_PIX_KEY_PATH=/etc/nacional-patos/certificados/sicredi-multipag.key
+SICREDI_PIX_CHAIN_PATH=/etc/nacional-patos/certificados/sicredi-multipag-chain.cer
 SICREDI_PIX_CERT_PASSPHRASE=
-SICREDI_PIX_TXID_PREFIX=ESP
+SICREDI_PIX_TXID_PREFIX=NAC
 SICREDI_PIX_TIMEOUT_MS=10000
 SICREDI_PIX_WEBHOOK_TOKEN=MANTER_O_TOKEN_PRIVADO_GERADO
 SICREDI_PIX_WEBHOOK_URL=https://sua-api.com.br/v1/payments/webhooks/sicredi
@@ -89,7 +89,7 @@ A migration `20261111020000_sicredi_pix` está preparada e passou em PostgreSQL 
 
 A implantação atual usa três containers separados, conforme o [guia da VPS](vps-docker.md). Configure os dados no `.env` da raiz; os comandos de diagnóstico na VPS devem rodar dentro do serviço `api`.
 
-Configure as variáveis do `.env` da raiz, usando `.env.example`. `SICREDI_CERTS_DIRECTORY=/etc/nacional/certificados` aponta à pasta da VPS no `.env` da raiz. O Compose monta essa pasta em `/run/sicredi` somente para leitura, com os nomes `sicredi-multipag.cer`, `sicredi-multipag.key` e `sicredi-multipag-chain.cer`. Credenciais e senha ficam nas variáveis do backend. A imagem não recebe cópias desses arquivos. O Compose executa a API com `API_UID`/`API_GID`, preenchidos pelo setup conforme o usuário `server`. Com a pasta `700`, esses números precisam coincidir com o proprietário dos certificados (consulte `id -u server` na VPS). O bind mount somente para leitura não concede permissões adicionais. Nenhum comando Docker foi executado nesta alteração.
+Configure as variáveis do `.env` da raiz, usando `.env.example`. `SICREDI_CERTS_DIRECTORY=/etc/nacional-patos/certificados` aponta à pasta da VPS no `.env` da raiz. O Compose monta essa pasta em `/run/sicredi` somente para leitura, com os nomes `sicredi-multipag.cer`, `sicredi-multipag.key` e `sicredi-multipag-chain.cer`. Credenciais e senha ficam nas variáveis do backend. A imagem não recebe cópias desses arquivos. O Compose executa a API com `API_UID`/`API_GID`, preenchidos pelo setup conforme o usuário `server`. Com a pasta `700`, esses números precisam coincidir com o proprietário dos certificados (consulte `id -u server` na VPS). O bind mount somente para leitura não concede permissões adicionais. Nenhum comando Docker foi executado nesta alteração.
 
 ## Webhook sem quebrar o outro projeto
 

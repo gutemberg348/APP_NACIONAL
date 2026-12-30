@@ -1,4 +1,4 @@
-# Administração do Sócio Esporte
+# Administração do Sócio Canário
 
 ## Loja
 
@@ -18,4 +18,4 @@ Em Configurações → PagBank, a administração coloca as credenciais da conta
 
 ## Atalhos na conversa
 
-O Patinho pode coletar os dados de uma notícia, de um produto ou de uma emissão manual diretamente na conversa. O administrador precisa conferir a prévia e confirmar a ação. A capa gerada para notícias é ilustrativa. Para produtos, use uma foto real. O relatório de ingressos consulta a base por período e apresenta dados separados de app e bilheteria.
+O Canário pode coletar os dados de uma notícia, de um produto ou de uma emissão manual diretamente na conversa. O administrador precisa conferir a prévia e confirmar a ação. A capa gerada para notícias é ilustrativa. Para produtos, use uma foto real. O relatório de ingressos consulta a base por período e apresenta dados separados de app e bilheteria.

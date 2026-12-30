@@ -1,5 +1,7 @@
 # Domínios do Sócio Esporte
 
+> Histórico do Sócio Esporte. O deploy atual está no [guia do Nacional](vps-docker.md).
+
 O site e o painel usam `https://esportedepatos.com.br`. A API usa `https://api.esportedepatos.com.br/v1`. Durante a troca, os domínios anteriores continuam servindo os apps instalados, links já enviados e o webhook Pix registrado no Sicredi.
 
 ## 1. VPS e certificado

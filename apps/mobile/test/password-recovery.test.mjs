@@ -20,6 +20,7 @@ test("password recovery reads fragment links from web and native without confusi
   for (const base of [
     "https://app.test/reset-password",
     "http://localhost:8081/reset-password/",
+    "sociocanario://reset-password",
     "nacional://reset-password",
     "nacional://reset-password/",
   ]) {

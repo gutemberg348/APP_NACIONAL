@@ -7,10 +7,10 @@ import * as schema from '../src/validators/ingresso-v1.js';
 // edits, payments or admissions. No gateway calls or changes to legacy tickets.
 const names = {
   sectorTemplate: '[TESTE LOCAL] Arquibancada numerada V1',
-  stadium: '[TESTE LOCAL] Arena Esporte V1',
+  stadium: '[TESTE LOCAL] Arena Nacional V1',
   sector: '[TESTE LOCAL] Arquibancada principal',
   salesTemplate: '[TESTE LOCAL] Venda de ingressos V1',
-  home: '[TESTE LOCAL] Esporte',
+  home: '[TESTE LOCAL] Nacional',
   away: 'Adversário de demonstração',
 };
 async function main() {

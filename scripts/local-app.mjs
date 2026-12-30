@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs, parseEnv } from 'node:util';
 import { resetNativePathCache, withWindowsShortRoot } from './android-windows-paths.mjs';
 import { checkWindowsNativeTools } from './android-windows-toolchain.mjs';
+import { releaseApiUrl } from '../packages/shared/release-api.cjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const mobile = join(root, 'apps/mobile');
@@ -22,23 +23,19 @@ async function optionalEnv(path) {
 async function exists(path) {
   try { await stat(path); return true; } catch (error) { if (error.code === 'ENOENT') return false; throw error; }
 }
-export function resolveBuildSettings(sources, brands) {
+export function resolveBuildSettings(sources, brands, { allowUnconfigured = false } = {}) {
   const settings = {};
   for (const source of sources) for (const name of [...publicNames, ...privateNames]) {
     if (typeof source[name] === 'string' && source[name].trim()) settings[name] = name.endsWith('_PASSWORD') ? source[name] : source[name].trim();
   }
-  let api;
-  try { api = new URL(settings.EXPO_PUBLIC_API_URL); } catch { throw new Error('Configure EXPO_PUBLIC_API_URL com a URL HTTPS pública da API, terminando em /v1.'); }
-  if (api.protocol !== 'https:' || api.username || api.password || api.search || api.hash || ['localhost', '127.0.0.1', '[::1]'].includes(api.hostname) || !api.pathname.replace(/\/$/, '').endsWith('/v1')) {
-    throw new Error('O APK requer uma API HTTPS acessível pelo celular, terminando em /v1 e sem credenciais, query ou fragmento.');
-  }
-  const club = settings.EXPO_PUBLIC_CLUB || 'esporte';
+  const api = allowUnconfigured && !settings.EXPO_PUBLIC_API_URL ? '' : releaseApiUrl(settings.EXPO_PUBLIC_API_URL);
+  const club = settings.EXPO_PUBLIC_CLUB || 'nacional';
   if (!Object.hasOwn(brands, club)) throw new Error('EXPO_PUBLIC_CLUB não corresponde a um clube configurado.');
   const tenant = settings.EXPO_PUBLIC_TENANT_SLUG || 'nacional-patos';
   if (!/^[a-z0-9][a-z0-9-]{0,79}$/.test(tenant)) throw new Error('EXPO_PUBLIC_TENANT_SLUG inválido.');
   const signing = ['ANDROID_KEYSTORE_PATH', 'ANDROID_KEYSTORE_PASSWORD', 'ANDROID_KEY_ALIAS', 'ANDROID_KEY_PASSWORD'];
   if (signing.some(name => settings[name]) && !signing.every(name => settings[name])) throw new Error('Para usar uma chave existente, preencha os quatro campos ANDROID_KEYSTORE_PATH/PASSWORD, ANDROID_KEY_ALIAS e ANDROID_KEY_PASSWORD.');
-  return { settings, publicEnv: { EXPO_PUBLIC_API_URL: api.toString().replace(/\/$/, ''), EXPO_PUBLIC_CLUB: club, EXPO_PUBLIC_TENANT_SLUG: tenant, EXPO_PUBLIC_API_HOST_MODE: 'configured', EXPO_PUBLIC_DEMO_MODE: 'false' }, club };
+  return { settings, publicEnv: { EXPO_PUBLIC_API_URL: api, EXPO_PUBLIC_CLUB: club, EXPO_PUBLIC_TENANT_SLUG: tenant, EXPO_PUBLIC_API_HOST_MODE: 'configured', EXPO_PUBLIC_DEMO_MODE: 'false' }, club };
 }
 export function buildChildEnv(environment, publicEnv) {
   const clean = Object.fromEntries(Object.entries(environment).filter(([key]) => !key.startsWith('EXPO_PUBLIC_')));
@@ -158,7 +155,9 @@ async function main() {
   }
   const brands = JSON.parse(await readFile(join(root, 'packages/shared/brands.json'), 'utf8'));
   // Never load the root/server .env, nor the mobile development .env.
-  const config = resolveBuildSettings([await optionalEnv(join(mobile, '.env.production.example')), await optionalEnv(join(mobile, '.env.production')), await optionalEnv(join(mobile, '.env.android.local')), process.env], brands);
+  const planning = values.plan || values.check || values.setup;
+  const config = resolveBuildSettings([await optionalEnv(join(mobile, '.env.production.example')), await optionalEnv(join(mobile, '.env.production')), await optionalEnv(join(mobile, '.env.android.local')), process.env], brands, { allowUnconfigured: planning });
+  if (!planning && config.club !== 'nacional') throw new Error('Use EXPO_PUBLIC_CLUB=nacional para distribuir o Sócio Canário.');
   const pkg = JSON.parse(await readFile(join(mobile, 'package.json'), 'utf8'));
   const app = JSON.parse(await readFile(join(mobile, 'app.json'), 'utf8')).expo;
   const env = buildChildEnv(process.env, config.publicEnv);
@@ -170,7 +169,7 @@ async function main() {
   const displayedDestination = join(process.env.LOCAL_APP_ORIGINAL_ROOT || root, 'dist/android', filename);
   const rnRoot = dirname(require.resolve('react-native/package.json'));
   const requirements = parseRequirements(await readFile(join(rnRoot, 'gradle/libs.versions.toml'), 'utf8'));
-  console.log(`App: ${brands[config.club].appName}\nPacote Android: ${app.android.package}\nAPI: ${config.publicEnv.EXPO_PUBLIC_API_URL}\nSaída: ${displayedDestination}`);
+  console.log(`App: ${brands[config.club].appName}\nPacote Android: ${app.android.package}\nAPI: ${config.publicEnv.EXPO_PUBLIC_API_URL || 'a configurar'}\nSaída: ${displayedDestination}`);
   if (values.plan) { console.log(`1. ${process.platform === 'win32' ? 'Criar atalho temporário com SUBST; limpar caches nativos se o caminho de build mudou. ' : ''}Conferir JDK/SDK/NDK.\n2. Preparar/reutilizar assinatura privada local.\n3. Gerar/atualizar apps/mobile/android com prebuild local, sem apagar a pasta.\n4. Gradle :app:${values.aab ? 'bundleRelease' : 'assembleRelease'}, sem iniciar Metro ou instalar no aparelho.\n5. ${values.aab ? 'Copiar AAB assinado' : 'Verificar assinatura e copiar APK'} para dist/android.\nNenhuma etapa de geração foi executada.`); return; }
   const tools = await toolchain(config.settings, env, requirements);
   if (values.setup) {
@@ -185,7 +184,7 @@ async function main() {
     if (removed.length) console.log(`Caches Android antigos removidos para regenerar caminhos curtos: ${removed.length}.`);
   }
   const signing = await prepareSigning({ directory: join(root, '.secrets/android', app.android.package), settings: config.settings, packageId: app.android.package,
-    generate: async (key) => run(tools.executable('keytool'), ['-genkeypair', '-noprompt', '-storetype', 'PKCS12', '-keystore', key.storeFile, '-alias', key.keyAlias, '-keyalg', 'RSA', '-keysize', '3072', '-validity', '10000', '-dname', 'CN=Socio Esporte Local, OU=Mobile, O=Esporte, C=BR', '-storepass:env', 'LOCAL_APP_STORE_PASSWORD', '-keypass:env', 'LOCAL_APP_KEY_PASSWORD'], { env: { ...tools.env, LOCAL_APP_STORE_PASSWORD: key.storePassword, LOCAL_APP_KEY_PASSWORD: key.keyPassword } }) });
+    generate: async (key) => run(tools.executable('keytool'), ['-genkeypair', '-noprompt', '-storetype', 'PKCS12', '-keystore', key.storeFile, '-alias', key.keyAlias, '-keyalg', 'RSA', '-keysize', '3072', '-validity', '10000', '-dname', 'CN=Socio Canario Local, OU=Mobile, O=Nacional de Patos, C=BR', '-storepass:env', 'LOCAL_APP_STORE_PASSWORD', '-keypass:env', 'LOCAL_APP_KEY_PASSWORD'], { env: { ...tools.env, LOCAL_APP_STORE_PASSWORD: key.storePassword, LOCAL_APP_KEY_PASSWORD: key.keyPassword } }) });
   const signedEnv = { ...tools.env, LOCAL_APP_STORE_PASSWORD: signing.storePassword };
   run(tools.executable('keytool'), ['-list', '-keystore', signing.storeFile, '-alias', signing.keyAlias, '-storepass:env', 'LOCAL_APP_STORE_PASSWORD'], { env: signedEnv });
   const expoCli = require.resolve('expo/bin/cli');

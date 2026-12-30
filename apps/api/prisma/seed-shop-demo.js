@@ -1,4 +1,3 @@
-import { readFile } from "node:fs/promises";
 import { db } from "../src/config/database.js";
 import { env } from "../src/config/env.js";
 import { createShopStore } from "../src/models/shop.store.js";
@@ -7,13 +6,9 @@ if (env.NODE_ENV === "production")
   throw new Error(
     "Produtos demonstrativos não podem ser cadastrados em produção.",
   );
-const images = JSON.parse(
-  await readFile(new URL("./shop-demo-images.json", import.meta.url), "utf8"),
-);
 const fixtures = [
   {
-    key: "camisa-torcedor",
-    name: "Camisa Torcedor · Alvirrubra",
+    name: "Camisa Torcedor · Alviverde",
     category: "Camisas",
     priceCents: 10,
     compareAtCents: 17990,
@@ -23,8 +18,7 @@ const fixtures = [
     stock: 12,
   },
   {
-    key: "camisa-treino",
-    name: "Camisa Treino · Vermelha",
+    name: "Camisa Treino · Verde",
     category: "Camisas",
     priceCents: 10,
     compareAtCents: 11990,
@@ -34,8 +28,7 @@ const fixtures = [
     stock: 10,
   },
   {
-    key: "bone",
-    name: "Boné ECP · Bordado",
+    name: "Boné Nacional · Bordado",
     category: "Acessórios",
     priceCents: 5990,
     compareAtCents: null,
@@ -45,19 +38,19 @@ const fixtures = [
     stock: 20,
   },
   {
-    key: "caneca",
-    name: "Caneca ECP · Vermelha e branca",
+    name: "Caneca Nacional · Verde e branca",
     category: "Casa & presentes",
     priceCents: 3990,
     compareAtCents: null,
     costCents: 1500,
     weightGrams: 450,
+    widthCm: 14,
+    heightCm: 14,
     labels: ["325 ml"],
     stock: 18,
   },
   {
-    key: "cachecol",
-    name: "Cachecol da Torcida · ECP",
+    name: "Cachecol da Torcida · Nacional",
     category: "Acessórios",
     priceCents: 6990,
     compareAtCents: 7990,
@@ -81,7 +74,7 @@ try {
   let created = 0,
     skipped = 0;
   for (const [index, fixture] of fixtures.entries()) {
-    const prefix = `DEMO-ECP-${index + 1}`;
+    const prefix = `DEMO-NAC-${index + 1}`;
     if (
       await db.productVariant.findFirst({
         where: { sku: { startsWith: `${prefix}-` } },
@@ -96,14 +89,14 @@ try {
         name: fixture.name,
         category: fixture.category,
         description:
-          "PRODUTO DE TESTE — imagem conceitual criada para demonstração do aplicativo. Não representa um produto oficial à venda. Preço e estoque são fictícios. Use apenas para validar catálogo, carrinho e pedidos.",
-        images: [images[fixture.key]],
+          "PRODUTO DE TESTE — não representa um produto oficial à venda. Preço e estoque são fictícios. Use apenas para validar catálogo, carrinho e pedidos.",
+        images: [],
         priceCents: fixture.priceCents,
         compareAtCents: fixture.compareAtCents,
         costCents: fixture.costCents,
         weightGrams: fixture.weightGrams,
-        widthCm: fixture.key === "caneca" ? 14 : 22,
-        heightCm: fixture.key === "caneca" ? 14 : 8,
+        widthCm: fixture.widthCm ?? 22,
+        heightCm: fixture.heightCm ?? 8,
         lengthCm: 26,
         active: true,
         featured: index === 0,
@@ -122,7 +115,7 @@ try {
     where: { id: "main" },
     create: {
       id: "main",
-      name: "Loja do Esporte",
+      name: "Loja do Nacional",
       enabled: true,
       mode: "INTERNAL",
       pickupEnabled: true,
@@ -131,7 +124,7 @@ try {
       paymentInstructions:
         "Catálogo demonstrativo. Não envie dinheiro real para pedidos destes produtos de teste.",
     },
-    update: { name: "Loja do Esporte", enabled: true, mode: "INTERNAL" },
+    update: { name: "Loja do Nacional", enabled: true, mode: "INTERNAL" },
   });
   await db.auditLog.create({
     data: {
@@ -146,7 +139,7 @@ try {
       created,
       skipped,
       products: await db.product.count({
-        where: { variants: { some: { sku: { startsWith: "DEMO-ECP-" } } } },
+        where: { variants: { some: { sku: { startsWith: "DEMO-NAC-" } } } },
       }),
     }),
   );

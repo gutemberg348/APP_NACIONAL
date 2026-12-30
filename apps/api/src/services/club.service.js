@@ -1,5 +1,6 @@
 import { clubModel } from '../models/club.model.js';
 import { AppError } from '../lib/errors.js';
+import { ticketService } from './ticket.service.js';
 export const discountedPrice = (priceCents, discountPercent) => Math.round(priceCents * (100 - discountPercent) / 100);
 async function upcomingMatch(id) {
   const match = await clubModel.match(id);
@@ -11,7 +12,10 @@ export const clubService = {
   matches: () => clubModel.matches(),
   partners: (query) => clubModel.partners(query),
   tickets: (user) => clubModel.tickets(user.id),
-  quoteTicket: async (user, input) => ({ ...await clubModel.quoteTicket(user.id, input), paymentInstructions: await clubModel.paymentInstructions() }),
+  async quoteTicket(user, input) {
+    const [quote, { instructions, pixEnabled }] = await Promise.all([clubModel.quoteTicket(user.id, input), ticketService.instructions()]);
+    return { ...quote, paymentInstructions: instructions, paymentMethod: quote.totalCents === 0 ? 'FREE' : pixEnabled ? 'PIX' : 'MANUAL' };
+  },
   requestTicket: (user, input) => clubModel.reserveTicket(user.id, input),
   async predict(user, { matchId, homeScore, awayScore }) {
     await upcomingMatch(matchId);

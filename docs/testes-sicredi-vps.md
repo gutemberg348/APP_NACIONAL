@@ -2,13 +2,13 @@
 
 ## Comece aqui: credenciais e certificados já colocados
 
-Depois de atualizar os arquivos do projeto na VPS, execute no Ubuntu:
+Depois de atualizar o checkout do Nacional, use os comandos no Ubuntu com o domínio público da API no lugar de `api.nacional.example`.
 
 ```bash
-cd /var/www/esporte_app/APP_ESPORTE
+cd /var/www/nacional-patos
 sudo docker compose build api
-curl -fsS https://api-esporte.testes-techcode.shop/health
-curl -fsS https://api-esporte.testes-techcode.shop/ready
+curl -fsS https://api.nacional.example/health
+curl -fsS https://api.nacional.example/ready
 sudo docker compose run --rm --no-deps -T api node scripts/sicredi-tests.mjs certificado
 sudo docker compose run --rm --no-deps -T api node scripts/sicredi-tests.mjs diagnostico
 ```
@@ -49,7 +49,7 @@ O runner usa o cliente Pix real do projeto com mTLS/OAuth, sem iniciar a API, co
 Na VPS, edite o `.env` **da raiz**:
 
 ```bash
-cd /var/www/esporte_app/APP_ESPORTE
+cd /var/www/nacional-patos
 nano .env
 ```
 
@@ -66,15 +66,15 @@ SICREDI_PIX_CLIENT_ID=SEU_CLIENT_ID
 SICREDI_PIX_CLIENT_SECRET=SEU_CLIENT_SECRET
 SICREDI_PIX_RECEIVING_KEY=SUA_CHAVE_PIX
 SICREDI_PIX_CERT_PASSPHRASE=
-SICREDI_CERTS_DIRECTORY=/etc/nacional/certificados
+SICREDI_CERTS_DIRECTORY=/etc/nacional-patos/certificados
 SICREDI_PIX_TIMEOUT_MS=10000
-SICREDI_PIX_WEBHOOK_URL=https://api-esporte.testes-techcode.shop/v1/payments/webhooks/sicredi
+SICREDI_PIX_WEBHOOK_URL=https://api.nacional.example/v1/payments/webhooks/sicredi
 # Preserve o SICREDI_PIX_WEBHOOK_TOKEN privado já gerado.
 ```
 
 Para homologação, use `SICREDI_PIX_ENV=sandbox` e **as duas URLs/credenciais fornecidas pelo Sicredi**. Trocar apenas a palavra production por sandbox não simula uma conta: o runner rejeita sandbox apontado ao host de produção. O contrato está descrito na [documentação oficial Sicredi](https://developers.sicredi.com.br/public/docs/getting-started-pix).
 
-Os arquivos na pasta privada continuam `sicredi-multipag.cer`, `sicredi-multipag.key` e `sicredi-multipag-chain.cer`. O Compose monta `/etc/nacional/certificados` em `/run/sicredi` somente para leitura. Confira `API_UID`/`API_GID` e permissões do usuário `server`. Certificado e credenciais precisam estar habilitados para **API Pix** na cooperativa; o nome dos arquivos não comprova essa habilitação.
+Os arquivos na pasta privada continuam `sicredi-multipag.cer`, `sicredi-multipag.key` e `sicredi-multipag-chain.cer`. O Compose monta `/etc/nacional-patos/certificados` em `/run/sicredi` somente para leitura. Confira `API_UID`/`API_GID` e permissões do usuário `server`. Certificado e credenciais precisam estar habilitados para **API Pix** na cooperativa; o nome dos arquivos não comprova essa habilitação.
 
 Depois de enviar os novos arquivos ao GitHub e atualizar o checkout da VPS:
 

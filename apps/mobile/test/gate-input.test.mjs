@@ -13,6 +13,7 @@ test('typed code normalizes case and spacing without treating ticket IDs as cred
 });
 test('camera and pasted ticket JWTs preserve their signed content', () => {
   const token = 'signedHeader.signedPayload.signedSignature';
+  assert.deepEqual(gateCredential(`sociocanario://ticket/${token}`), { token });
   assert.deepEqual(gateCredential(`nacional://ticket/${token}`), { token });
   assert.deepEqual(gateCredential(` ${token} `), { token });
   assert.throws(() => gateCredential('https://example.com/foreign-qr'));

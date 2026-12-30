@@ -4,11 +4,9 @@ export function readPasswordRecoveryLink(
   if (!raw) return null;
   try {
     const url = new URL(raw);
-    if (!["https:", "http:", "nacional:"].includes(url.protocol)) return null;
-    const path =
-      url.protocol === "nacional:"
-        ? `/${url.host}${url.pathname}`
-        : url.pathname;
+    const appLink = ["sociocanario:", "nacional:"].includes(url.protocol);
+    if (!appLink && !["https:", "http:"].includes(url.protocol)) return null;
+    const path = appLink ? `/${url.host}${url.pathname}` : url.pathname;
     if (!/^\/reset-password\/?$/.test(path)) return null;
     const params = new URLSearchParams(url.hash.slice(1)),
       token = params.get("token");

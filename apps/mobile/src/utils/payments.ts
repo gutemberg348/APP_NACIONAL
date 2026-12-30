@@ -6,7 +6,7 @@ export function parseAmount(value: string, allowZero = false) {
   return cents;
 }
 export function parsePaymentQr(value: string): { type: 'sale' | 'merchant'; code: string } {
-  const match = value.trim().match(/^nacional:\/\/(sale|merchant)\/([A-Za-z0-9_-]{20,100})$/);
+  const match = value.trim().match(/^(?:sociocanario|nacional):\/\/(sale|merchant)\/([A-Za-z0-9_-]{20,100})$/);
   if (!match?.[1] || !match[2]) throw new Error('Leia o QR da venda do clube. O QR Pix é lido no aplicativo do seu banco.');
   if (match[1] === 'merchant' && !/^[a-f0-9-]{36}$/i.test(match[2])) throw new Error('QR da loja inválido.');
   return { type: match[1] as 'sale' | 'merchant', code: match[2] };

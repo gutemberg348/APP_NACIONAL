@@ -55,6 +55,9 @@ test('app demo is atomic, repeatable, audited and preserves admin edits, stock a
   for (const [tipoCategoria, precoCentavos] of [['INTEIRA',100],['MEIA',50]]) {
     await db.loteIngressoPartidaV1.updateMany({ where: { ...demoLot, tipoCategoria }, data: { precoCentavos } });
   }
+  // The historical migration matches the old Esporte fixture names.
+  await db.templateVendaIngressoV1.updateMany({ where: { nome: '[TESTE APP] Venda Nacional' }, data: { nome: '[TESTE APP] Venda Esporte' } });
+  await db.partidaIngressoV1.updateMany({ where: { timeMandante: '[TESTE] Nacional' }, data: { timeMandante: '[TESTE] Esporte' } });
   await pg.exec(await readFile(new URL('20261118200000_demo_pix_ticket_price/migration.sql', migrations), 'utf8'));
   assert.equal(await db.sector.count({ where: { ...stand, priceCents: 10 } }), 6, 'the V1 lot owns the price');
   assert.equal(await db.match.count({ where: { partidaV1Id: { not: null } } }), 6);

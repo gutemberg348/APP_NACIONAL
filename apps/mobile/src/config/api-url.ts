@@ -14,7 +14,7 @@ export type ApiHostMode = 'auto' | 'local' | 'configured';
 export function resolveApiUrl(configured: string | undefined, platform: string, hostUri?: string | null, development = false, webOrigin?: string | null, hostMode: ApiHostMode = 'auto') {
   const invalid = 'Não foi possível conectar ao serviço. Consulte a equipe de suporte.';
   let url: URL;
-  try { url = new URL(configured || 'http://localhost:3333/v1'); }
+  try { url = new URL(configured || 'http://localhost:3343/v1'); }
   catch { throw new Error(invalid); }
   if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) throw new Error(invalid);
   // Auto resolves loopback only. Local mode also follows the development

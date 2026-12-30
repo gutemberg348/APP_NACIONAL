@@ -8,7 +8,7 @@ Loja oficial: catálogo, variações, estoque, checkout e frete estão descritos
 
 Pix automático e webhook Asaas: veja [rotas financeiras e configuração](asaas.md). O endpoint `/payments/webhook` está ativo quando `PAYMENT_MODE=asaas`, com autenticação por `asaas-access-token`, inbox persistente e conciliação assíncrona. O modo desabilitado continua usando recebimento manual.
 
-Base local: `http://localhost:3333/v1`.
+Base local: `http://localhost:3343/v1`.
 
 Sucesso: `{ "data": ... }`. Logout retorna 204 sem corpo. Erro: `{ "error": { "code": "...", "message": "...", "requestId": "..." } }`. Validação também inclui `details` com caminho e mensagem. Rotas privadas exigem `Authorization: Bearer <token>`.
 
@@ -128,11 +128,11 @@ Modelo B:
 
 `customerCode` pode ser omitido: o usuário precisa vincular a compra antes de concluir a simulação. `requestKey` tem de 16 a 80 caracteres (`A-Z`, `a-z`, números, `_`, `-`), identifica a operação do criador e permite repetir a requisição sem criar outra cobrança. Reutilização para outro valor/oferta/canal retorna 409.
 
-Resolver/vincular: `{ "code": "<saleCode-do-QR>" }`. O link é `nacional://sale/<saleCode>`, opaco e sem CPF ou nome do torcedor. QR fixo: `nacional://merchant/<publicCode>`. Modelo A recebe `{ "merchantCode": "<UUID>", "amountCents": 10000, "requestKey": "sale_unique_request_002" }`.
+Resolver/vincular: `{ "code": "<saleCode-do-QR>" }`. O link é `sociocanario://sale/<saleCode>`, opaco e sem CPF ou nome do torcedor. QR fixo: `sociocanario://merchant/<publicCode>`. Modelo A recebe `{ "merchantCode": "<UUID>", "amountCents": 10000, "requestKey": "sale_unique_request_002" }`.
 
 Simulação: `{ "chargeId": "<UUID>", "type": "SETTLED", "eventId": "event_unique_request_001" }`. `REFUNDED` simula estorno total. Esse endpoint é bloqueado fora do modo demo e jamais funciona com cobrança de provedor real. Webhooks normalizados não são aceitos do app.
 
-Retorno da cobrança inclui `amountCents`, `cashbackCents`, `merchantCents`, `commissionCents`, `gatewayFeeCents`, `customerLinked`, `demo`, `pixPayload`, `saleQr` e validade. `pixPayload=null` nas simulações: o QR da venda não é Pix. O saldo usa `availableCents` e `debtCents`; esses campos não são pontos Zezito. Detalhes: [fluxo e integração](cashback-pix.md).
+Retorno da cobrança inclui `amountCents`, `cashbackCents`, `merchantCents`, `commissionCents`, `gatewayFeeCents`, `customerLinked`, `demo`, `pixPayload`, `saleQr` e validade. `pixPayload=null` nas simulações: o QR da venda não é Pix. O saldo usa `availableCents` e `debtCents`; esses campos não são Pontos do Naça. Detalhes: [fluxo e integração](cashback-pix.md).
 
 ## Corpos JSON
 
@@ -196,9 +196,9 @@ Relatórios administrativos (ADMIN ativo): `GET /admin/sales`, `/admin/admission
 
 ```powershell
 $credentials = @{ email = 'rafael@demo.nacional.local'; password = 'NacionalDemo123!' } | ConvertTo-Json
-$login = Invoke-RestMethod -Uri 'http://localhost:3333/v1/auth/login' -Method Post -ContentType 'application/json' -Body $credentials
+$login = Invoke-RestMethod -Uri 'http://localhost:3343/v1/auth/login' -Method Post -ContentType 'application/json' -Body $credentials
 $sessionHeaders = @{ Authorization = "Bearer $($login.data.accessToken)" }
-Invoke-RestMethod -Uri 'http://localhost:3333/v1/dashboard' -Headers $sessionHeaders
+Invoke-RestMethod -Uri 'http://localhost:3343/v1/dashboard' -Headers $sessionHeaders
 ```
 
 Erros principais: 400 JSON/setor inválido, 401 credenciais/sessão inválida, 403 associação/origem bloqueada, 404 rota/jogo ausente, 409 registro duplicado/jogo iniciado, 413 corpo grande, 415 Content-Type, 422 validação, 429 limite de requisições, 503 banco indisponível no readiness.

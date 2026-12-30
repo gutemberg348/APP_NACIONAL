@@ -20,7 +20,7 @@ const dark = {
   text: '#f4f4f5', muted: '#b4b4bc', subtle: '#a1a1aa', border: '#303034', soft: '#252528',
   primary: palettes.dark.primary, primaryStrong: palettes.dark.primaryStrong,
   primaryEnd: palettes.dark.primaryStrong, primarySoft: palettes.dark.primarySoft,
-  brandBorder: palettes.dark.brandBorder, gold: '#facc75', danger: '#fda4af',
+  onPrimary: palettes.dark.onPrimary, brandBorder: palettes.dark.brandBorder, gold: '#facc75', danger: '#fda4af',
   nav: '#18181b', navActive: palettes.dark.primarySoft,
   heroStart: palettes.dark.primarySoft, heroEnd: '#1b1b1f', onHero: '#f4f4f5', heroMuted: '#b4b4bc',
 };

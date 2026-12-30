@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { View, Pressable } from 'react-native';
 import { ShoppingBag, ChevronRight } from 'lucide-react-native';
 import type { Product, ShopSettings } from '@nacional/shared/shop';
+import { club } from '../../config/club';
 import { useSession } from '../../providers/SessionProvider';
 import { useTheme } from '../../theme/ThemeProvider';
 import { shopApi } from '../../services/shop';
@@ -21,8 +22,8 @@ export function HomeShopPreview({ onOpen }: { onOpen: () => void }) {
     return () => { alive = false; };
   }, [token, demoMode]);
   return <View style={{ gap: 14, backgroundColor: colors.surface, padding: 16, borderRadius: 22, borderWidth: 1, borderColor: colors.brandBorder }}>
-    <Pressable accessibilityRole="button" accessibilityLabel="Abrir loja do Esporte" onPress={onOpen} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 }}>
-      <ShoppingBag size={25} color={colors.primary} /><View style={{ flex: 1, gap: 3 }}><Text heading style={{ color: colors.text, fontWeight: '700', fontSize: 20 }}>{settings?.name || 'Loja do Esporte'}</Text><Text style={{ color: colors.muted, fontSize: 12 }}>Produtos, carrinho e seus pedidos em um só lugar.</Text></View><ChevronRight size={20} color={colors.primary} />
+    <Pressable accessibilityRole="button" accessibilityLabel={`Abrir loja do ${club.shortName}`} onPress={onOpen} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 }}>
+      <ShoppingBag size={25} color={colors.primary} /><View style={{ flex: 1, gap: 3 }}><Text heading style={{ color: colors.text, fontWeight: '700', fontSize: 20 }}>{settings?.name || `Loja do ${club.shortName}`}</Text><Text style={{ color: colors.muted, fontSize: 12 }}>Produtos, carrinho e seus pedidos em um só lugar.</Text></View><ChevronRight size={20} color={colors.primary} />
     </Pressable>
     {!!products.length && <View style={{ flexDirection: 'row', gap: 10 }}>{products.map(product => <Pressable key={product.id} onPress={onOpen} accessibilityRole="button" accessibilityLabel={`${product.name}, ${money(product.priceCents)}. Ver na loja`} style={{ flex: 1, gap: 5 }}>
       <ProductImage uri={product.images[0]} label={product.name} style={{ width: '100%', aspectRatio: 1, borderRadius: 12, backgroundColor: colors.soft }} />

@@ -15,11 +15,12 @@ import { clubApi } from '../services/club';
 import { useServerClock } from '../hooks/useServerClock';
 import { activeTicket, matchSaleState, ticketStatus, type TicketSection } from '../utils/ticket-state';
 
-export function TicketsScreen({ onBack, initialSection = 'catalog' }: { onBack: () => void; initialSection?: TicketSection }) {
+export function TicketsScreen({ onBack, view }: { onBack: () => void; view: { section: TicketSection; matchId?: string } }) {
   const { colors } = useTheme();
   const { demoMode, token } = useSession();
   const { data, refresh, loading, error } = useClub();
-  const [section, setSection] = useState<TicketSection>(initialSection);
+  const [section, setSection] = useState<TicketSection>(view.section);
+  const [focusedMatchId, setFocusedMatchId] = useState(view.matchId);
   const [filter, setFilter] = useState('Todos');
   const [orderFilter, setOrderFilter] = useState('Ativos');
   const [search, setSearch] = useState('');
@@ -27,7 +28,13 @@ export function TicketsScreen({ onBack, initialSection = 'catalog' }: { onBack: 
   const [instructions, setInstructions] = useState('');
   const [instructionsError, setInstructionsError] = useState(false);
   const { now } = useServerClock(data?.tickets[0]?.serverTime || data?.matches[0]?.serverTime);
-  useEffect(() => { setSection(initialSection); }, [initialSection]);
+  useEffect(() => {
+    setSection(view.section);
+    setFocusedMatchId(view.matchId);
+    setMatch(null);
+    setFilter('Todos');
+    setSearch('');
+  }, [view]);
   useEffect(() => {
     void refresh({ silent: true });
     const poll = setInterval(() => { if (!AppState.currentState || AppState.currentState === 'active') void refresh({ silent: true }); }, 15000);
@@ -46,7 +53,7 @@ export function TicketsScreen({ onBack, initialSection = 'catalog' }: { onBack: 
   const query = search.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const visibleMatches = matches.filter((item) => {
     const searchable = `${item.homeTeam} ${item.awayTeam} ${item.stadium} ${item.competition}`.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-    return (!query || searchable.includes(query)) && (filter !== 'Vendas abertas' || matchSaleState(item, now).canBuy);
+    return (!focusedMatchId || item.id === focusedMatchId) && (!query || searchable.includes(query)) && (filter !== 'Vendas abertas' || matchSaleState(item, now).canBuy);
   });
   const visibleTickets = tickets.filter((ticket) => orderFilter === 'Todos' || (orderFilter === 'Ativos' ? ['PENDING', 'ISSUED'].includes(ticketStatus(ticket, now)) : !['PENDING', 'ISSUED'].includes(ticketStatus(ticket, now))));
   function myTickets() { setSection('orders'); setOrderFilter('Todos'); setMatch(null); }
@@ -58,6 +65,7 @@ export function TicketsScreen({ onBack, initialSection = 'catalog' }: { onBack: 
     {loading && !data && <ActivityIndicator color={colors.primary} />}
     {demoMode && <Text style={{ color: colors.gold, fontSize: 12 }}>Demonstração. Compras reais dependem da API e dos jogos publicados pelo clube.</Text>}
     {section === 'catalog' ? <>
+      {focusedMatchId && <Button secondary label="Ver todos os jogos" onPress={() => { setFocusedMatchId(undefined); setSearch(''); setFilter('Todos'); }} />}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 12, borderRadius: 14, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.soft }}><Search size={20} color={colors.muted} /><TextInput accessibilityLabel="Buscar jogo por adversário, estádio ou competição" placeholder="Adversário, estádio, competição..." placeholderTextColor={colors.muted} value={search} onChangeText={setSearch} autoCorrect={false} maxLength={100} style={{ flex: 1, color: colors.text, minHeight: 28, padding: 0 }} /></View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 8, alignItems: 'center' }}>{['Todos', 'Vendas abertas'].map((item) => <Pressable key={item} accessibilityRole="radio" accessibilityState={{ checked: filter === item }} onPress={() => setFilter(item)} style={{ paddingVertical: 10, paddingHorizontal: 15, borderRadius: 24, backgroundColor: filter === item ? colors.primarySoft : colors.soft, borderWidth: 1, borderColor: filter === item ? colors.primary : colors.border }}><Text style={{ color: filter === item ? colors.primary : colors.muted, fontSize: 14 }}>{item}{item === 'Vendas abertas' ? ` · ${openCount}` : ''}</Text></Pressable>)}</ScrollView>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}><Text heading style={{ color: colors.text, fontSize: 21, lineHeight: 29, fontWeight: '800' }}>{`Jogos do ${club.shortName}`}</Text>{loading && <ActivityIndicator size="small" color={colors.primary} />}</View>

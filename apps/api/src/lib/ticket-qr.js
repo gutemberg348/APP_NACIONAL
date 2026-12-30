@@ -15,7 +15,7 @@ export function createTicketQr({ secret, issuer, now = () => new Date() }) {
       const token = await new SignJWT({ mid: ticket.matchId, sec: ticket.sectorId, ver: ticket.entryVersion })
         .setProtectedHeader({ alg: 'HS256', typ: 'nacional-ticket+jwt' }).setIssuer(issuer).setAudience('nacional-ticket-gate')
         .setSubject(ticket.id).setJti(scanId).setIssuedAt(iat).setExpirationTime(exp).sign(key);
-      return { token, qr: `nacional://ticket/${token}`, ticketId: ticket.id, scanId, expiresAt: new Date(exp * 1000).toISOString(), serverTime: now().toISOString() };
+      return { token, qr: `sociocanario://ticket/${token}`, ticketId: ticket.id, scanId, expiresAt: new Date(exp * 1000).toISOString(), serverTime: now().toISOString() };
     },
     async verify(token) {
       if (typeof token !== 'string' || token.length > 2048) throw new AppError(422, 'INVALID_TICKET_QR', 'QR de ingresso inválido.');

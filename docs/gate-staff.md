@@ -1,4 +1,4 @@
-# Portaria do Sócio Esporte
+# Portaria do Sócio Canário
 
 ## Preparar o jogo
 

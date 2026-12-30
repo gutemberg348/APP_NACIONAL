@@ -69,7 +69,7 @@ test('Google and Apple code flow validates signed ID tokens, state, issuer, audi
       else assert.equal(auth.searchParams.get('response_mode'), 'form_post');
       await assert.rejects(service.callback(provider, { state: 'x'.repeat(43), code: 'unused' }), { code: 'SOCIAL_STATE_EXPIRED' });
       const returned = new URL(await service.callback(provider, { state, code: 'one-use-code', ...(scenario === 'canceled' ? { error: 'access_denied' } : {}) }));
-      assert.equal(returned.origin, 'null'); assert.equal(returned.protocol, 'nacional:');
+      assert.equal(returned.origin, 'null'); assert.equal(returned.protocol, 'sociocanario:');
       assert.equal(returned.searchParams.get('attempt'), start.attempt);
       if (scenario === 'valid') {
         assert.equal(socialHash(returned.searchParams.get('ticket')), completed.ticketHash);
@@ -90,7 +90,7 @@ test('Google and Apple code flow validates signed ID tokens, state, issuer, audi
 test('Apple form POST exception is restricted to its exact callback and does not weaken other CORS/body contracts', async () => {
   let received;
   const routes = [
-    { method: 'POST', path: '/v1/auth/social/:provider/callback', formBody: true, binary: true, handler: async ({ body }) => { received = body; return { status: 303, headers: { Location: 'nacional://auth/social?error=canceled' }, body: '' }; } },
+    { method: 'POST', path: '/v1/auth/social/:provider/callback', formBody: true, binary: true, handler: async ({ body }) => { received = body; return { status: 303, headers: { Location: 'sociocanario://auth/social?error=canceled' }, body: '' }; } },
     { method: 'POST', path: '/v1/auth/login', handler: async () => ({ data: {} }) },
   ];
   const app = createApp({ routes, logger: silent });
@@ -103,7 +103,7 @@ test('Apple form POST exception is restricted to its exact callback and does not
 });
 
 test('web OAuth uses the same provider callback and returns the proof-bound ticket only to the configured site', async () => {
-  const webOrigin = 'https://esportedepatos.com.br';
+  const webOrigin = 'https://nacional.example';
   for (const provider of ['google', 'apple']) {
     let attempt, completed;
     const store = {
@@ -174,7 +174,7 @@ test('social migration and atomic redemption preserve existing accounts and allo
   }
   const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
   const config = {
-    APPLE_SERVICE_ID: 'vl.esporte.signin',
+    APPLE_SERVICE_ID: 'br.com.nacional.sociocanario.signin',
     APPLE_REFRESH_TOKEN_SECRET: 'a'.repeat(64),
     APPLE_SIGN_IN_TEAM_ID: 'T9WB6HHXKT',
     APPLE_SIGN_IN_KEY_ID: 'APPLEKEY01',

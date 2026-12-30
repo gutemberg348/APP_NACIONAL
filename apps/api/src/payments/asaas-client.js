@@ -27,7 +27,7 @@ export function createAsaasClient({ apiKey, environment, timeoutMs = 10000, fetc
   async function request(path, { method = 'GET', body } = {}) {
     if (!apiKey) throw new AppError(503, 'ASAAS_NOT_CONFIGURED', 'Configure a integração Asaas no servidor.');
     let response;
-    try { response = await fetchImpl(`${base}${path}`, { method, redirect: 'error', headers: { access_token: apiKey, 'User-Agent': 'SocioEsporte/0.1.0', Accept: 'application/json', ...(body ? { 'Content-Type': 'application/json' } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}), signal: AbortSignal.timeout(timeoutMs) }); }
+    try { response = await fetchImpl(`${base}${path}`, { method, redirect: 'error', headers: { access_token: apiKey, 'User-Agent': 'SocioCanario/0.1.0', Accept: 'application/json', ...(body ? { 'Content-Type': 'application/json' } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}), signal: AbortSignal.timeout(timeoutMs) }); }
     catch { throw new AppError(503, 'ASAAS_UNCERTAIN', 'O Asaas não respondeu. A conciliação verificará a operação antes de qualquer nova cobrança.'); }
     let result;
     try { result = await response.json(); } catch { throw new AppError(503, 'ASAAS_UNCERTAIN', 'Resposta inconclusiva do Asaas. Aguarde a conciliação.'); }
@@ -48,6 +48,6 @@ export function createAsaasClient({ apiKey, environment, timeoutMs = 10000, fetc
     updatePayment: (id, body) => request(`/payments/${safeId(id)}`, { method: 'PUT', body }),
     pix: (id) => request(`/payments/${safeId(id)}/pixQrCode`),
     cancel: (id) => request(`/payments/${safeId(id)}`, { method: 'DELETE' }),
-    refund: (id, value) => request(`/payments/${safeId(id)}/refund`, { method: 'POST', body: { value, description: 'Devolução de pagamento pela plataforma Sócio Esporte' } }),
+    refund: (id, value) => request(`/payments/${safeId(id)}/refund`, { method: 'POST', body: { value, description: 'Devolução de pagamento pela plataforma Sócio Canário' } }),
   };
 }

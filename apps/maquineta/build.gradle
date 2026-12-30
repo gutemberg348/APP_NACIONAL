@@ -1,15 +1,15 @@
 plugins { id 'com.android.application' version '9.2.1' }
 
 android {
-    namespace 'br.com.esporte.bilheteria.smart'
+    namespace 'br.com.nacional.bilheteria.smart'
     compileSdk 36
     defaultConfig {
-        applicationId 'br.com.esporte.bilheteria.smart'
+        applicationId 'br.com.nacional.bilheteria.smart'
         minSdk 25
         targetSdk 34
         versionCode 1
         versionName '1.0'
-        buildConfigField 'String', 'API_URL', groovy.json.JsonOutput.toJson(providers.gradleProperty('terminalApiUrl').getOrElse('https://api.esportedepatos.com.br/v1'))
+        buildConfigField 'String', 'API_URL', groovy.json.JsonOutput.toJson(providers.gradleProperty('terminalApiUrl').getOrElse(''))
     }
     buildFeatures { buildConfig true }
     signingConfigs {

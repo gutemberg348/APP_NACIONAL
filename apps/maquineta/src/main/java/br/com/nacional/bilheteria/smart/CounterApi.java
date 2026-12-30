@@ -1,4 +1,4 @@
-package br.com.esporte.bilheteria.smart;
+package br.com.nacional.bilheteria.smart;
 
 import java.io.*;
 import java.net.*;

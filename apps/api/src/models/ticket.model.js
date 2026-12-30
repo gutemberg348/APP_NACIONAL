@@ -19,7 +19,7 @@ export async function withAvailability(client, matches) {
 }
 export const ticketModel = {
   async matches() {
-    const matches = await db.match.findMany({ where: { ...clubCatalog(env.TENANT_SLUG), published: true, startsAt: { gt: new Date() } }, orderBy: { startsAt: 'asc' }, include: { sectors: { orderBy: { priceCents: 'asc' } } }, take: 50 });
+    const matches = await db.match.findMany({ where: { ...clubCatalog(env.TENANT_SLUG), published: true, startsAt: { gt: new Date() } }, orderBy: [{ startsAt: 'asc' }, { id: 'asc' }], include: { sectors: { orderBy: { priceCents: 'asc' } } }, take: 50 });
     return withAvailability(db, matches);
   },
   async tickets(userId) {

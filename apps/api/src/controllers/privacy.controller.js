@@ -12,18 +12,18 @@ export function privacyPolicy() {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Política de privacidade | Sócio Esporte</title>
+<title>Política de privacidade | Sócio Canário</title>
 <style>
-body{margin:0;background:#faf8f8;color:#221c1c;font:17px/1.65 system-ui,sans-serif}
+body{margin:0;background:#f5f8f5;color:#1b3526;font:17px/1.65 system-ui,sans-serif}
 main{max-width:720px;margin:auto;padding:48px 24px 72px}
 h1,h2{line-height:1.2} h1{font-size:clamp(2rem,6vw,3rem)} h2{margin-top:2rem;font-size:1.35rem}
-a{color:#9b1626} a:focus-visible{outline:2px solid currentColor} .brand{color:#9b1626;font-weight:700}
+a{color:#187c48} a:focus-visible{outline:2px solid currentColor} .brand{color:#187c48;font-weight:700}
 </style>
 </head>
 <body><main>
-<p class="brand">Sócio Esporte</p>
+<p class="brand">Sócio Canário</p>
 <h1>Política de privacidade</h1>
-<p>O Sócio Esporte é publicado pela TOP NET LTDA para torcedores do Esporte Clube de Patos. Esta política se aplica ao aplicativo e à área web do torcedor.</p>
+<p>O Sócio Canário reúne serviços para torcedores do Nacional de Patos. Esta política se aplica ao aplicativo e à área web do torcedor.</p>
 <h2>Dados que usamos</h2>
 <p>Usamos nome, e-mail e credenciais protegidas para criar a conta, identificar o titular e manter a sessão. Quando há login social, usamos os dados de identidade autorizados no provedor. Cidade, contato e interesse pela escolinha ajudam no atendimento quando você informa esses dados. Preferências, pontos, palpites e convites servem para oferecer as funções da conta, incluindo o ranking quando você escolhe participar.</p>
 <p>Nas compras, usamos o CPF do titular para identificação e conferência dos ingressos. Registramos dados do pedido, valor, referência e situação do pagamento. Na loja, usamos destinatário, telefone, CEP e endereço quando necessários para retirada, cotação ou entrega. Guardamos registros técnicos de acesso e operação para segurança e conciliação.</p>

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, AppState, View, Pressable } from 'react-native';
+import { ActivityIndicator, AppState, View } from 'react-native';
 import { CheckCircle, ShieldCheck, MapPin, SlidersHorizontal, TriangleAlert } from 'lucide-react-native';
 import type { Match, Ticket, TicketQuote } from '@nacional/shared/types';
 import { Sheet } from './Sheet';
@@ -12,22 +12,29 @@ import { clubApi } from '../services/club';
 import { ApiError } from '../services/api';
 import { useServerClock } from '../hooks/useServerClock';
 import { matchDate, money, messageOf } from '../utils/format';
-import { activeTicket, availablePlaces, matchSaleState, ticketStatus, ticketStatusLabels } from '../utils/ticket-state';
+import { activeTicket, matchSaleState, ticketStatus, ticketStatusLabels } from '../utils/ticket-state';
 import { PixCheckout } from './PixCheckout';
 import { TicketGateAccess } from './TicketGateAccess';
 
 import { usePurchaseCpf } from './PurchaseCpfField';
+import { canReviewTicket, defaultTicketSelection, TicketSelection, type TicketSelectionValue } from './TicketSelection';
 
 type QuoteUpdate = 'initial' | 'updating' | 'updated' | 'changed' | 'failed';
 
-export function TicketSheet({ visible, onClose, selectedMatch, onMyTickets }: { visible: boolean; onClose: () => void; selectedMatch?: Match; onMyTickets?: () => void }) {
+export function TicketSheet({ visible, onClose, selectedMatch, onMyTickets, embedded = false, initialSelection, onBusyChange, onStageChange }: {
+  visible: boolean; onClose: () => void; selectedMatch?: Match; onMyTickets?: () => void;
+  embedded?: boolean; initialSelection?: { quantity: number; sectorId?: string }; onBusyChange?: (busy: boolean) => void; onStageChange?: () => void;
+}) {
   const cpf = usePurchaseCpf();
   const { data, requestTicket, refresh } = useClub();
   const { member, demoMode, token } = useSession();
   const { colors } = useTheme();
-  const match = data?.matches.find((item) => item.id === selectedMatch?.id) || selectedMatch || data?.nextMatch;
-  const [selected, setSelected] = useState(match?.sectors.find((sector) => sector.salesEnabled !== false && (availablePlaces(sector) ?? 0) > 0)?.id || '');
-  const [quantity, setQuantity] = useState(1);
+  const dashboardMatch = data?.matches.find(item => item.id === selectedMatch?.id);
+  const match = selectedMatch
+    ? (dashboardMatch && (dashboardMatch.serverTime || '') >= (selectedMatch.serverTime || '') ? dashboardMatch : selectedMatch)
+    : data?.nextMatch;
+  const [selection, setSelection] = useState(() => defaultTicketSelection(match ?? undefined, initialSelection?.quantity ?? 1, initialSelection?.sectorId));
+  const { sectorId: selected, quantity } = selection;
   const [quote, setQuote] = useState<TicketQuote | null>(null);
   const [{ deadline, duration }, setQuoteTiming] = useState({ deadline: 0, duration: 0 });
   const [quoteUpdate, setQuoteUpdate] = useState<QuoteUpdate>('initial');
@@ -38,6 +45,8 @@ export function TicketSheet({ visible, onClose, selectedMatch, onMyTickets }: { 
   const [instructions, setInstructions] = useState('');
   const { now, monotonic } = useServerClock(quote?.serverTime || data?.tickets[0]?.serverTime || match?.serverTime);
   const lock = useRef(false);
+  useEffect(() => { onBusyChange?.(busy); }, [busy, onBusyChange]);
+  useEffect(() => () => onBusyChange?.(false), [onBusyChange]);
   useEffect(() => {
     let alive = true;
     if (token && !demoMode) void clubApi.ticketInstructions(token).then((value) => { if (alive) setInstructions(value.instructions); }).catch(() => {});
@@ -45,16 +54,18 @@ export function TicketSheet({ visible, onClose, selectedMatch, onMyTickets }: { 
   }, [token, demoMode]);
   const existing = match ? activeTicket(data?.tickets || [], match.id, now) : undefined;
   const order = success ? data?.tickets.find((ticket) => ticket.id === success.id) || success : existing;
+  const stage = order ? 'order' : uncertain ? 'recover' : quote ? 'review' : 'selection';
+  useEffect(() => { onStageChange?.(); }, [onStageChange, stage]);
   const sector = match?.sectors.find((item) => item.id === selected);
-  const available = sector ? availablePlaces(sector) : null;
   const state = match ? matchSaleState(match, now) : null;
+  const canReview = !!match && canReviewTicket(match, selection, now);
   const remaining = Math.max(0, deadline - monotonic);
   const quoteLive = Boolean(quote && remaining > 0 && quoteUpdate !== 'updating' && quoteUpdate !== 'failed');
   const estimateDiscount = member?.membership?.status === 'ACTIVE' && Date.parse(member.membership.validUntil) > now ? member.membership.plan.discountPercent : 0;
   const estimate = sector ? Math.round(sector.priceCents * (100 - estimateDiscount) / 100) * quantity : 0;
   const matchId = match?.id;
   const review = useCallback(async (automatic = false) => {
-    if (lock.current || !matchId || !selected || !token || demoMode) return;
+    if (lock.current || !matchId || !selected || !token || demoMode || (!automatic && !canReview)) return;
     lock.current = true; setBusy(true); setError('');
     if (automatic) setQuoteUpdate('updating');
     try {
@@ -75,7 +86,7 @@ export function TicketSheet({ visible, onClose, selectedMatch, onMyTickets }: { 
       await refresh({ silent: true });
     }
     finally { lock.current = false; setBusy(false); }
-  }, [demoMode, matchId, quantity, quote, refresh, selected, token]);
+  }, [canReview, demoMode, matchId, quantity, quote, refresh, selected, token]);
 
   useEffect(() => {
     if (!visible || !quote || order || busy || uncertain || quoteUpdate === 'failed') return;
@@ -123,8 +134,10 @@ export function TicketSheet({ visible, onClose, selectedMatch, onMyTickets }: { 
     } finally { lock.current = false; setBusy(false); }
   }
   function myTickets() { onClose(); onMyTickets?.(); }
-  return <Sheet visible={visible} title={order ? 'Seu pedido' : quote ? 'Revise sua compra' : 'Seu lugar na torcida'} onClose={busy ? () => {} : onClose}>
-    {match ? <>
+  function changeSelection(next: TicketSelectionValue) { setSelection(next); setError(''); }
+  const title = order ? 'Seu pedido' : quote ? 'Revise sua compra' : 'Seu lugar na torcida';
+  const content = match ? <>
+      {embedded && <Text heading accessibilityRole="header" style={{ color: colors.primary, fontSize: 16, fontWeight: '800' }}>{title}</Text>}
       <Text heading style={{ color: colors.text, fontSize: 20, fontWeight: '800' }}>{match.homeTeam} × {match.awayTeam}</Text>
       <Text style={{ color: colors.muted }}>{matchDate(match.startsAt)} · horário de Patos</Text>
       <View style={{ flexDirection: 'row', gap: 7 }}><MapPin size={18} color={colors.muted} /><Text style={{ color: colors.muted, flex: 1 }}>{match.stadium}</Text></View>
@@ -139,43 +152,43 @@ export function TicketSheet({ visible, onClose, selectedMatch, onMyTickets }: { 
       </> : uncertain ? <Panel style={{ gap: 12, borderColor: colors.gold }}>
         <Text style={{ color: colors.gold, fontWeight: '700' }}>Conferir resposta da compra</Text><Text style={{ color: colors.muted }}>A conexão falhou e o pedido pode ter sido registrado. A consulta não cria outra reserva.</Text><Button label="Consultar meus pedidos no servidor" loading={busy} onPress={() => void consult()} /><Button secondary label="Abrir meus ingressos" disabled={busy} onPress={myTickets} />
       </Panel> : quote ? <>
-        <Panel style={{ gap: 12 }}>
-          <Text style={{ color: colors.muted, fontSize: 12 }}>TITULAR</Text><Text style={{ color: colors.text, fontWeight: '700' }}>{member?.name}</Text>
-          <Text style={{ color: colors.text }}>{quote.quantity} ingresso(s) · {quote.sector.name}</Text>
-          <Text style={{ color: colors.muted, fontSize: 14 }}>Valor por ingresso: {money(quote.unitPriceCents)}</Text>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}><Text style={{ color: colors.muted }}>Subtotal</Text><Text style={{ color: colors.text }}>{money(quote.subtotalCents)}</Text></View>
-          {quote.discountPercent > 0 && <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}><Text style={{ color: colors.primary, flex: 1 }}>Desconto de sócio · {quote.discountPercent}%</Text><Text style={{ color: colors.primary }}>− {money(quote.discountCents)}</Text></View>}
-          <View style={{ borderTopWidth: 1, borderColor: colors.border, paddingTop: 12, flexDirection: 'row', justifyContent: 'space-between' }}><Text style={{ color: colors.text, fontWeight: '700' }}>Total</Text><Text heading style={{ color: colors.primary, fontSize: 24, lineHeight: 32, fontWeight: '800' }}>{money(quote.totalCents)}</Text></View>
-        </Panel>
+        <TicketReviewTable quote={quote} holder={member?.name || 'Titular da conta'} />
         <Text style={{ color: colors.muted, fontSize: 14 }}>{quote.totalCents === 0 ? 'Ingresso gratuito. A confirmação emite o ingresso na sua conta.' : quote.paymentInstructions}</Text>
         {cpf.field}
         <QuoteNotice remaining={remaining} duration={duration} live={quoteLive} update={quoteUpdate} />
         <Button label={quote.totalCents === 0 ? 'Confirmar emissão gratuita' : `Confirmar reserva · ${money(quote.totalCents)}`} loading={busy && quoteUpdate !== 'updating'} disabled={!quoteLive} onPress={() => void submit()} />
         <TextAction icon={SlidersHorizontal} label="Alterar setor ou quantidade" disabled={busy} onPress={() => { setQuote(null); setError(''); }} />
       </> : <>
-        <Text style={{ color: state?.canBuy ? colors.primary : colors.gold, fontWeight: '700' }}>{state?.label}</Text>
-        {state?.code === 'SCHEDULED' && match.salesOpenAt && <Text style={{ color: colors.muted, fontSize: 14 }}>Abertura: {matchDate(match.salesOpenAt)}</Text>}
-        <Text style={{ color: colors.text, fontWeight: '700' }}>1. Escolha o setor</Text>
-        {match.sectors.map((item) => {
-          const places = availablePlaces(item), disabled = !state?.canBuy || item.salesEnabled === false || !places;
-          return <Pressable key={item.id} disabled={disabled || busy} onPress={() => { setSelected(item.id); setQuantity((current) => Math.max(1, Math.min(current, places!, 4))); setError(''); }} accessibilityRole="radio" accessibilityState={{ checked: selected === item.id, disabled: disabled || busy }} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderWidth: 1, borderColor: selected === item.id ? colors.primary : colors.border, backgroundColor: selected === item.id ? colors.primarySoft : colors.soft, borderRadius: 16, opacity: disabled ? 0.5 : 1 }}>
-            <View style={{ width: 20, height: 20, borderRadius: 10, borderWidth: 1, borderColor: colors.primary, alignItems: 'center', justifyContent: 'center' }}>{selected === item.id && <View style={{ width: 11, height: 11, borderRadius: 6, backgroundColor: colors.primary }} />}</View>
-            <View style={{ flex: 1, gap: 4 }}><Text style={{ color: colors.text, fontWeight: '600' }}>{item.name}</Text><Text style={{ color: colors.muted, fontSize: 12 }}>{item.salesEnabled === false ? 'Setor pausado' : places === null ? 'Disponibilidade não confirmada' : places === 0 ? 'Esgotado' : `${places} lugar(es) disponível(is)`}</Text></View>
-            <Text style={{ color: colors.text, fontSize: 14, fontWeight: '700' }}>{item.priceCents === 0 ? 'Gratuito' : money(item.priceCents)}</Text>
-          </Pressable>;
-        })}
-        <Text style={{ color: colors.text, fontWeight: '700' }}>2. Quantas pessoas vão?</Text>
-        <View style={{ flexDirection: 'row', gap: 10 }}>{[1, 2, 3, 4].map((count) => { const disabled = busy || !selected || count > (available ?? 0); return <Pressable key={count} disabled={disabled} accessibilityRole="radio" accessibilityLabel={`${count} ingresso${count > 1 ? 's' : ''}`} accessibilityState={{ checked: quantity === count, disabled }} onPress={() => setQuantity(count)} style={{ flex: 1, alignItems: 'center', padding: 14, borderRadius: 12, borderWidth: 1, borderColor: count === quantity ? colors.primary : colors.border, backgroundColor: count === quantity ? colors.primarySoft : colors.soft, opacity: disabled ? 0.4 : 1 }}><Text style={{ color: colors.text, fontWeight: '700' }}>{count}</Text></Pressable>; })}</View>
+        <TicketSelection match={match} now={now} value={selection} busy={busy} onChange={changeSelection} />
         <Text style={{ color: colors.muted, fontSize: 12 }}>Até 4 pessoas no mesmo pedido. Apenas uma compra ou reserva ativa por conta e partida. O titular deve apresentar o ingresso para o grupo.</Text>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><Text style={{ color: colors.muted }}>Total estimado</Text><Text heading style={{ color: colors.text, fontWeight: '800', fontSize: 22, lineHeight: 30 }}>{money(estimate)}</Text></View>
-        <Button label="Revisar compra" loading={busy} disabled={!selected || !state?.canBuy || quantity > (available ?? 0) || demoMode} onPress={() => void review()} />
+        <Button label="Revisar compra" loading={busy} disabled={!canReview || demoMode} onPress={() => void review()} />
         {!state?.canBuy && <Button secondary label="Atualizar disponibilidade" loading={busy} onPress={() => void refresh()} />}
         {demoMode && <Text style={{ color: colors.gold, fontSize: 14 }}>Demonstração. Conecte à API para comprar ingressos reais.</Text>}
       </>}
       {!!error && <Text accessibilityRole="alert" style={{ color: colors.danger }}>{error}</Text>}
       {!order && <View style={{ flexDirection: 'row', gap: 8 }}><ShieldCheck size={18} color={colors.primary} /><Text style={{ color: colors.muted, flex: 1, fontSize: 12 }}>Preço, desconto e vagas são conferidos pelo clube. Reservar não confirma um pagamento.</Text></View>}
-    </> : <Text style={{ color: colors.muted }}>Nenhum jogo disponível para compra.</Text>}
-  </Sheet>;
+    </> : <Text style={{ color: colors.muted }}>Nenhum jogo disponível para compra.</Text>;
+  return embedded ? <View style={{ gap: 14 }}>{content}</View>
+    : <Sheet visible={visible} title={title} closeDisabled={busy} onClose={onClose}>{content}</Sheet>;
+}
+
+function TicketReviewTable({ quote, holder }: { quote: TicketQuote; holder: string }) {
+  const { colors } = useTheme();
+  const payment = quote.totalCents === 0 ? 'Isento' : quote.paymentMethod === 'PIX' ? 'Pix' : 'Pagamento orientado pelo clube';
+  const rows = [
+    ['Titular', holder], ['Setor', quote.sector.name], ['Quantidade', String(quote.quantity)],
+    ['Preço unitário', money(quote.sector.priceCents)], ['Subtotal', money(quote.subtotalCents)],
+    ['Desconto', quote.discountCents > 0 ? `${quote.discountPercent}% · − ${money(quote.discountCents)}` : money(0)],
+    ['Forma de pagamento', payment], ['Total', money(quote.totalCents)],
+  ];
+  return <Panel style={{ gap: 0 }}>
+    {rows.map(([label, value], index) => <View key={label} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12,
+      paddingVertical: 9, borderTopWidth: index ? 1 : 0, borderColor: colors.border }}>
+      <Text style={{ flex: 1, color: colors.muted }}>{label}</Text>
+      <Text style={{ flex: 1, textAlign: 'right', color: label === 'Total' ? colors.primary : colors.text, fontWeight: label === 'Total' ? '800' : '600' }}>{value}</Text>
+    </View>)}
+  </Panel>;
 }
 
 function QuoteNotice({ remaining, duration, live, update }: { remaining: number; duration: number; live: boolean; update: QuoteUpdate }) {

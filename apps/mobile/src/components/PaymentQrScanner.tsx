@@ -14,7 +14,7 @@ export function PaymentQrScanner({ title = 'Ler QR da venda', onClose, ...scanne
   return <Sheet visible title={title} onClose={onClose}><QrScannerContent {...scanner} /></Sheet>;
 }
 
-export function QrScannerContent({ onRead, manualLabel = 'Abrir código da venda', instructions = `Aponte para o QR do ${club.shortName} exibido pelo caixa. Para pagar um QR Pix, use o aplicativo do seu banco.`, placeholder = 'nacional://sale/…', ticketMode = false }: ScannerProps) {
+export function QrScannerContent({ onRead, manualLabel = 'Abrir código da venda', instructions = `Aponte para o QR do ${club.shortName} exibido pelo caixa. Para pagar um QR Pix, use o aplicativo do seu banco.`, placeholder = 'sociocanario://sale/…', ticketMode = false }: ScannerProps) {
   const { colors } = useTheme();
   const { height } = useWindowDimensions();
   const [permission, requestPermission, getPermission] = useCameraPermissions({ get: false });

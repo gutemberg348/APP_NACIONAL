@@ -16,12 +16,13 @@ import { ShopCheckoutForm, type CartLine } from '../components/shop/ShopCheckout
 import { ShopCatalog } from '../components/shop/ShopCatalog';
 import { ShopProductDetails } from '../components/shop/ShopProductDetails';
 import { ShopOrderDetails } from '../components/shop/ShopOrderDetails';
-export function ShopScreen({ onBack }: { onBack: () => void }) {
+export function ShopScreen({ onBack, focus }: { onBack: () => void; focus?: { id: string } | null }) {
   const { token, demoMode } = useSession(), { colors } = useTheme();
   const [settings, setSettings] = useState<ShopSettings | null>(null), [catalog, setCatalog] = useState<ProductPage | null>(null), [orders, setOrders] = useState<ShopOrdersPage | null>(null);
   const [section, setSection] = useState<'catalog' | 'orders'>('catalog'), [search, setSearch] = useState(''), [category, setCategory] = useState(''), [filters, setFilters] = useState<Record<string, string>>({ offset: '0' }), [orderOffset, setOrderOffset] = useState(0);
   const [cart, setCart] = useState<CartLine[]>([]), [selected, setSelected] = useState<Product | null>(null), [cartOpen, setCartOpen] = useState(false), [checkout, setCheckout] = useState(false), [orderView, setOrderView] = useState<ShopOrder | null>(null), [cancelConfirm, setCancelConfirm] = useState(false);
   const [loading, setLoading] = useState(true), [busy, setBusy] = useState(false), [error, setError] = useState('');
+  const [focusError, setFocusError] = useState('');
   const version = useRef(0), locked = useRef(false);
   const shownOrder = orders?.items.find((order) => order.id === orderView?.id) || orderView;
   const shownProduct = catalog?.items.find(product => product.id === selected?.id) || selected;
@@ -35,6 +36,25 @@ export function ShopScreen({ onBack }: { onBack: () => void }) {
     finally { if (current === version.current) setLoading(false); }
   }
   useEffect(() => { void load(); return () => { version.current++; }; }, [token, filters]);
+  useEffect(() => {
+    setFocusError('');
+    if (!focus) return;
+    setSection('catalog');
+    setSelected(null);
+    if (!token || demoMode || !settings?.enabled || settings.mode !== 'INTERNAL') return;
+    let active = true;
+    void shopApi.products(token, { id: focus.id, limit: '1' }).then(({ items }) => {
+      if (!active) return;
+      const product = items[0];
+      if (!product) {
+        setFocusError('Este produto não está mais no catálogo. Confira os itens disponíveis na loja.');
+        return;
+      }
+      setCatalog(current => current && { ...current, items: current.items.map(item => item.id === product.id ? product : item) });
+      setSelected(current => current ?? product);
+    }).catch(err => { if (active) setFocusError(messageOf(err)); });
+    return () => { active = false; };
+  }, [focus, token, demoMode, settings?.enabled, settings?.mode]);
   useEffect(() => {
     if (section !== 'orders' && !orderView) return;
     let alive = true, running = false;
@@ -53,7 +73,7 @@ export function ShopScreen({ onBack }: { onBack: () => void }) {
   }
   const total = useMemo(() => cart.reduce((sum, line) => sum + line.product.priceCents * line.quantity, 0), [cart]);
   return <Page refreshing={loading} onRefresh={() => void load()}><View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}><AdminButton icon={ArrowLeft} iconOnly label="Voltar" variant="ghost" onPress={onBack} /><View style={{ flex: 1 }}><Title title={settings?.name || 'Loja oficial'} subtitle="Vista as cores da sua torcida." /></View></View><View style={{ flexDirection: 'row', gap: 8 }}><AdminButton label="Produtos" primary={section === 'catalog'} onPress={() => setSection('catalog')} /><AdminButton label="Meus pedidos" primary={section === 'orders'} onPress={() => setSection('orders')} /></View>
-    {!!error && <AdminNotice tone="error">{error}</AdminNotice>}{demoMode && <AdminNotice>A loja está disponível para contas conectadas à API. A demonstração não cria pedidos.</AdminNotice>}
+    {!!error && <AdminNotice tone="error">{error}</AdminNotice>}{!!focusError && <AdminNotice>{focusError}</AdminNotice>}{demoMode && <AdminNotice>A loja está disponível para contas conectadas à API. A demonstração não cria pedidos.</AdminNotice>}
     {section === 'catalog' ? !settings ? <Text style={{ color: colors.muted }}>{loading ? 'Carregando loja…' : 'Não foi possível carregar a loja. Puxe para atualizar.'}</Text> : !settings.enabled ? <Panel style={{ gap: 12 }}><ShoppingBag size={32} color={colors.primary} /><Text style={{ color: colors.text, fontWeight: '700' }}>Estamos preparando a loja.</Text><Text style={{ color: colors.muted }}>Em breve os produtos estarão disponíveis. Seus pedidos anteriores continuam em Meus pedidos.</Text></Panel> : settings.mode === 'EXTERNAL' ? <Panel style={{ gap: 18 }}><ExternalLink size={32} color={colors.primary} /><Text heading style={{ color: colors.text, fontWeight: '700', fontSize: 22 }}>Nossa loja está a um toque.</Text><Text style={{ color: colors.muted, fontSize: 14 }}>Você será direcionado ao site da loja. Compra, entrega e atendimento serão tratados por lá.</Text><Button label="Visitar loja oficial" onPress={() => void action(async () => { const url = safeShopUrl(settings.externalUrl); if (!url) throw new Error('O link da loja não está configurado corretamente.'); await Linking.openURL(url); })} /></Panel> : <>
       <ShopCatalog catalog={catalog} search={search} category={category} loading={loading} cartCount={cartCount} cartTotal={total} onSearchChange={setSearch} onSearch={()=>setFilters({offset:'0',search:search.trim(),category})} onCategory={(value)=>{setCategory(value);setFilters({offset:'0',search:search.trim(),category:value});}} onProduct={setSelected} onCart={()=>setCartOpen(true)} />
       <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><AdminButton label="Anterior" disabled={loading || !Number(filters.offset || 0)} onPress={() => setFilters({ ...filters, offset: String(Math.max(0, Number(filters.offset) - 24)) })} /><AdminButton label="Próxima" disabled={loading || Number(filters.offset || 0) + 24 >= (catalog?.total || 0)} onPress={() => setFilters({ ...filters, offset: String(Number(filters.offset || 0) + 24) })} /></View>

@@ -2,6 +2,7 @@ import { copyFile, access, readFile, writeFile } from 'node:fs/promises';
 import { randomBytes } from 'node:crypto';
 import { constants } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { parseEnv } from 'node:util';
 
 const root = new URL('../', import.meta.url);
 for (const path of ['.env', 'apps/api/.env', 'apps/mobile/.env']) {
@@ -40,7 +41,17 @@ if (!/^CARD_TOKEN_SECRET=.+$/m.test(content)) {
   console.log('Segredo local do Docker configurado.');
 }
 const apiEnv = new URL('apps/api/.env', root);
-const apiContent = await readFile(apiEnv, 'utf8');
+let apiContent = await readFile(apiEnv, 'utf8');
+const localDatabase = /^DATABASE_URL=postgresql:\/\/nacional:nacional_local_only@localhost:55442\/nacional\?schema=public$/m;
+if (localDatabase.test(apiContent)) {
+  const database = parseEnv(content);
+  const user = encodeURIComponent(database.POSTGRES_USER || 'nacional');
+  const password = encodeURIComponent(database.POSTGRES_PASSWORD);
+  const name = encodeURIComponent(database.POSTGRES_DB || 'nacional');
+  const url = `postgresql://${user}:${password}@localhost:${database.POSTGRES_PORT || 55442}/${name}?schema=public`;
+  apiContent = apiContent.replace(localDatabase, () => `DATABASE_URL=${url}`);
+  await writeFile(apiEnv, apiContent);
+}
 if (!/^ADMIN_PASSWORD=.+$/m.test(apiContent)) {
   const entry = `ADMIN_PASSWORD=${randomBytes(18).toString('base64url')}`;
   await writeFile(apiEnv, /^ADMIN_PASSWORD=$/m.test(apiContent) ? apiContent.replace(/^ADMIN_PASSWORD=$/m, entry) : `${apiContent.trimEnd()}\nADMIN_EMAIL=admin@nacional.local\nADMIN_NAME=Administração geral\n${entry}\n`);
@@ -67,7 +78,7 @@ for (const path of ['.env', 'apps/api/.env']) {
     console.log(`Segredo de QR dos ingressos configurado: ${path}`);
   }
   const paymentSettings = await readFile(target, 'utf8');
-  const newSettings = { PAYMENT_MODE: 'disabled', SICREDI_PIX_ENV: 'production', SICREDI_PIX_API_URL: 'https://api-pix.sicredi.com.br/api/v2', SICREDI_PIX_AUTH_URL: 'https://api-pix.sicredi.com.br/oauth/token', SICREDI_PIX_CLIENT_ID: '', SICREDI_PIX_CLIENT_SECRET: '', SICREDI_PIX_RECEIVING_KEY: '', SICREDI_PIX_CERT_PASSPHRASE: '', SICREDI_PIX_TIMEOUT_MS: '10000', SICREDI_PIX_TXID_PREFIX: 'ESP', SICREDI_PIX_WEBHOOK_TOKEN: randomBytes(32).toString('hex'), SICREDI_PIX_WEBHOOK_URL: '', ...(path === '.env' ? { SICREDI_CERTS_DIRECTORY: '/etc/nacional/certificados' } : { SICREDI_PIX_CERT_PATH: '/etc/nacional/certificados/sicredi-multipag.cer', SICREDI_PIX_KEY_PATH: '/etc/nacional/certificados/sicredi-multipag.key', SICREDI_PIX_CHAIN_PATH: '/etc/nacional/certificados/sicredi-multipag-chain.cer' }) };
+  const newSettings = { PAYMENT_MODE: 'disabled', SICREDI_PIX_ENV: 'production', SICREDI_PIX_API_URL: 'https://api-pix.sicredi.com.br/api/v2', SICREDI_PIX_AUTH_URL: 'https://api-pix.sicredi.com.br/oauth/token', SICREDI_PIX_CLIENT_ID: '', SICREDI_PIX_CLIENT_SECRET: '', SICREDI_PIX_RECEIVING_KEY: '', SICREDI_PIX_CERT_PASSPHRASE: '', SICREDI_PIX_TIMEOUT_MS: '10000', SICREDI_PIX_TXID_PREFIX: 'NAC', SICREDI_PIX_WEBHOOK_TOKEN: randomBytes(32).toString('hex'), SICREDI_PIX_WEBHOOK_URL: '', ...(path === '.env' ? { SICREDI_CERTS_DIRECTORY: '/etc/nacional-patos/certificados' } : { SICREDI_PIX_CERT_PATH: '/etc/nacional-patos/certificados/sicredi-multipag.cer', SICREDI_PIX_KEY_PATH: '/etc/nacional-patos/certificados/sicredi-multipag.key', SICREDI_PIX_CHAIN_PATH: '/etc/nacional-patos/certificados/sicredi-multipag-chain.cer' }) };
   let nextSettings = paymentSettings;
   for (const [name, value] of Object.entries(newSettings)) {
     const existing = new RegExp(`^${name}=(.*)$`, 'm');
@@ -84,7 +95,7 @@ for (const path of ['.env', 'apps/api/.env']) {
 for (const path of ['.env', 'apps/api/.env']) {
   const target = new URL(path, root);
   let text = await readFile(target, 'utf8');
-  const settings = { SMTP_ENABLED: 'false', SMTP_HOST: '', SMTP_PORT: '587', SMTP_SECURE: 'false', SMTP_USER: '', SMTP_PASSWORD: '', SMTP_FROM_EMAIL: '', SMTP_FROM_NAME: '"Sócio Esporte"', PASSWORD_RESET_PUBLIC_URL: 'http://localhost:8081/reset-password', PASSWORD_RESET_TTL_MINUTES: '15', MAIL_WORKER_INTERVAL_MS: '3000', MAIL_DATA_SECRET: randomBytes(32).toString('hex') };
+  const settings = { SMTP_ENABLED: 'false', SMTP_HOST: '', SMTP_PORT: '587', SMTP_SECURE: 'false', SMTP_USER: '', SMTP_PASSWORD: '', SMTP_FROM_EMAIL: '', SMTP_FROM_NAME: '"Sócio Canário"', PASSWORD_RESET_PUBLIC_URL: 'http://localhost:8081/reset-password', PASSWORD_RESET_TTL_MINUTES: '15', MAIL_WORKER_INTERVAL_MS: '3000', MAIL_DATA_SECRET: randomBytes(32).toString('hex') };
   for (const [key, value] of Object.entries(settings)) {
     if (!new RegExp('^' + key + '=', 'm').test(text)) text = text.trimEnd() + '\n' + key + '=' + value + '\n';
     else if (key === 'MAIL_DATA_SECRET' && /^MAIL_DATA_SECRET=$/m.test(text)) text = text.replace(/^MAIL_DATA_SECRET=$/m, key + '=' + value);

@@ -6,7 +6,7 @@ Na raiz do repositório, execute no seu computador:
 npm run local:app
 ```
 
-O resultado padrão é `dist/android/socio-esporte-release.apk`, instalável no Android. O comando não instala o app nem inicia emulador, API ou servidor de desenvolvimento. A API de produção precisa estar acessível por HTTPS para login, compras e validações.
+O resultado padrão é `dist/android/nacional-de-patos-release.apk`, instalável no Android. Para gerar o AAB para a Play Store, execute `npm run local:app -- --aab`. O AAB fica em `dist/android/br.com.nacional.sociocanario.aab`. A API de produção precisa estar acessível por HTTPS para login, compras e validações.
 
 No Windows, se `--check` indicar caminhos longos desativados ou CMake/Ninja ausente, execute no terminal normal, na raiz do repositório:
 
@@ -30,9 +30,9 @@ O app funciona sem Expo Go, sem conta Expo/EAS, sem build na nuvem e sem Metro a
 
 ## API e configuração
 
-Sem configurar nada extra, o APK aponta para `https://api.esportedepatos.com.br/v1`, com a marca Esporte, tenant `nacional-patos` e modo demonstrativo desativado.
+O APK usa a marca Nacional, o tenant `nacional-patos` e `https://api.nacionalpatos.com.br/v1` como URL de produção. Esse endereço está no exemplo de release e pode ser configurado em `apps/mobile/.env.android.local`.
 
-Para alterar, copie o exemplo e edite o arquivo local:
+Para criar o arquivo em um checkout novo, copie o exemplo:
 
 ```powershell
 Copy-Item apps/mobile/.env.android.example apps/mobile/.env.android.local
@@ -42,11 +42,11 @@ A precedência é: `.env.production.example` → `apps/mobile/.env.production` �
 
 Os campos `EXPO_PUBLIC_*` aparecem no aplicativo compilado e devem conter apenas dados públicos. A chave Android e suas senhas são repassadas ao Gradle separadamente; nunca ficam nos argumentos de terminal nem nos campos públicos. Mudar API, clube ou tenant invalida o cache da tarefa de JavaScript para que o APK incorpore os novos valores. Uma mudança desses valores exige gerar e instalar outro APK.
 
-O nome exibido é Sócio Esporte. O identificador Android `vl.esporte` é definido em `expo.android.package` no [app.json](../apps/mobile/app.json). O Android instala esse pacote separadamente dos APKs antigos com o identificador `br.com.nacional.sociocanario`.
+O nome exibido é **Nacional de Patos**. O identificador Android `br.com.nacional.sociocanario` está em `expo.android.package`. Se o pacote já tiver registro na Play Console, use esse cadastro e a chave de upload correspondente. [Configuração Expo](../apps/mobile/app.json)
 
 ## Assinatura e atualizações
 
-Por padrão, o script guarda a chave e suas credenciais em `.secrets/android/vl.esporte/`, fora do Git e do contexto Docker. Faça backup privado dessa pasta. Ela contém a identidade que permite atualizar os APKs instalados. A chave fica fora de `android/` para sobreviver à geração do projeto nativo.
+Por padrão, o script guarda a chave e suas credenciais em `.secrets/android/br.com.nacional.sociocanario/`, fora do Git e do contexto Docker. Faça backup privado dessa pasta. Ela contém a identidade que permite atualizar os APKs instalados. A chave fica fora de `android/` para sobreviver à geração do projeto nativo.
 
 Se já possui uma chave deste app, configure os quatro campos `ANDROID_KEYSTORE_PATH`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` e `ANDROID_KEY_PASSWORD` no arquivo local. O caminho pode ser absoluto ou relativo à raiz do repositório. Não use a chave de outro aplicativo por acidente. Uma instalação anterior assinada com outra chave não pode receber uma atualização assinada com a nova identidade.
 
@@ -69,7 +69,7 @@ npm run local:app -- --plan
 npm run local:app -- --aab
 ```
 
-O AAB para o Google Play é salvo em `dist/android/vl.esporte.aab`, com o nome derivado do identificador Android. Para instalar diretamente em um aparelho, use o APK. Nas versões seguintes da Play, mantenha a chave de upload registrada e aumente `expo.android.versionCode` no `apps/mobile/app.json`.
+O AAB para o Google Play é salvo em `dist/android/br.com.nacional.sociocanario.aab`, com o nome derivado do identificador Android. Para instalar diretamente em um aparelho, use o APK. Nas versões seguintes da Play, mantenha a chave de upload registrada e aumente `expo.android.versionCode` no `apps/mobile/app.json`.
 
 ## Ferramentas
 

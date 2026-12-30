@@ -35,7 +35,7 @@ test('membership Pix activates only confirmed payments, preserves snapshots and 
   const pg = await PGlite.create(), migrations = new URL('../prisma/migrations/', import.meta.url);
   for (const entry of (await readdir(migrations, { withFileTypes: true })).filter(row => row.isDirectory()).sort((a,b) => a.name.localeCompare(b.name))) await pg.exec(await readFile(new URL(`${entry.name}/migration.sql`, migrations), 'utf8'));
   const defaultPlan = (await pg.query('SELECT * FROM "Plan" WHERE "name" = $1', ['Sócio Esporte'])).rows[0];
-  assert.equal(defaultPlan.priceCents,15); assert.equal(defaultPlan.durationDays,30); assert.equal(defaultPlan.active,true);
+  assert.equal(defaultPlan.priceCents,15); assert.equal(defaultPlan.durationDays,30); assert.equal(defaultPlan.active,false);
   const defaultSql = await readFile(new URL('../prisma/migrations/20261117190000_default_membership_plan/migration.sql', import.meta.url),'utf8');
   await pg.query('UPDATE "Plan" SET "priceCents" = 4500, "active" = false WHERE "id" = $1',[defaultPlan.id]);
   await pg.exec(defaultSql);

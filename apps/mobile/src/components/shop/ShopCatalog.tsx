@@ -12,6 +12,7 @@ import type { Product, ProductPage } from "@nacional/shared/shop";
 import { Text, TextInput } from "../Typography";
 import { Crest } from "../Crest";
 import { ProductImage } from "./ProductImage";
+import { club } from '../../config/club';
 import { useTheme } from "../../theme/ThemeProvider";
 import { money } from "../../utils/format";
 export function ShopCatalog({
@@ -80,7 +81,7 @@ export function ShopCatalog({
             letterSpacing: -1,
           }}
         >
-          O Esporte vai{"\n"}com você.
+          O {club.shortName} vai{"\n"}com você.
         </Text>
         <Text
           style={{
@@ -121,7 +122,7 @@ export function ShopCatalog({
           onChangeText={onSearchChange}
           onSubmitEditing={onSearch}
           returnKeyType="search"
-          placeholder="O que você procura?"
+          placeholder="Nome, categoria, descrição ou tamanho"
           placeholderTextColor={colors.subtle}
           maxLength={100}
           style={{

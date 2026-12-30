@@ -1,4 +1,4 @@
-package br.com.esporte.bilheteria.smart;
+package br.com.nacional.bilheteria.smart;
 
 import android.graphics.*;
 import android.graphics.pdf.PdfRenderer;

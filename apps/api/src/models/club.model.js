@@ -11,7 +11,6 @@ export const clubModel = {
   tickets: ticketModel.tickets,
   reserveTicket: ticketModel.reserve,
   quoteTicket: ticketModel.quote,
-  paymentInstructions: ticketModel.paymentInstructions,
   prediction: (userId, matchId) => db.prediction.findUnique({ where: { userId_matchId: { userId, matchId } } }),
   predictions: (userId) => db.prediction.findMany({ where: { userId }, orderBy: { createdAt: 'desc' }, take: 50 }),
   createPrediction: (data) => db.prediction.create({ data }),

@@ -13,7 +13,7 @@ function ticketView(ticket) {
   };
 }
 function credential(input) {
-  const raw = input.chaveQr.trim().replace(/^nacional:\/\/ticket\//, '');
+  const raw = input.chaveQr.trim().replace(/^(?:sociocanario|nacional):\/\/ticket\//, '');
   return ticketCodeSchema.parse({ matchId: input.partidaId, sectorId: input.alocacaoId,
     ...(raw.includes('.') ? { token: raw } : { code: raw }) });
 }

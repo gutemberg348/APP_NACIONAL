@@ -6,6 +6,7 @@ import { createReplay } from '../lib/create-replay.js';
 import { publicShopOrder, reservedStock, settleShopOrder, shopError, shopOrderInclude, applyShopRefund, shopContactRemoved } from '../lib/shop-inventory.js';
 import { requirePurchaseDocument } from './purchase-document.js';
 import { bankPixEnvironment, pixConfigured } from '../payments/pix-provider.js';
+import { catalogSearch } from './shop-search.js';
 
 const hash = (value) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const audit = (tx, actorId, action, entityId, details) => tx.auditLog.create({ data: { actorId, action, entityId, details } });
@@ -19,8 +20,8 @@ export function createShopStore(client, { now = () => new Date(), shipping, sett
     return new Map(held.map((row) => [row.variantId, row._sum.quantity || 0]));
   }
   async function products(query, admin) {
-    const { search = '', category, active, limit = 24, offset = 0 } = query;
-    const where = { archivedAt: null, ...(admin ? active ? { active: active === 'true' } : {} : { active: true }), ...(category ? { category } : {}), ...(search ? { OR: [{ name: { contains: search, mode: 'insensitive' } }, { variants: { some: { sku: { contains: search, mode: 'insensitive' } } } }] } : {}) };
+    const { search = '', category, active, id, limit = 24, offset = 0 } = query;
+    const where = { archivedAt: null, ...(id ? { id } : {}), ...(admin ? active ? { active: active === 'true' } : {} : { active: true }), ...(category ? { category } : {}), ...(search && catalogSearch(search, admin)) };
     const [rows, total, categories] = await Promise.all([client.product.findMany({ where, include: { variants: { where: admin ? {} : { active: true }, orderBy: { sku: 'asc' } } }, orderBy: [{ featured: 'desc' }, { createdAt: 'desc' }], take: limit, skip: offset }), client.product.count({ where }), client.product.findMany({ where: { archivedAt: null, ...(admin ? {} : { active: true }) }, distinct: ['category'], select: { category: true }, take: 200, orderBy: { category: 'asc' } })]);
     const held = await stockMap(client, rows.flatMap((row) => row.variants.map((variant) => variant.id)));
     return { items: rows.map(({ costCents, variants, ...product }) => ({ ...product, ...(admin ? { costCents } : {}), variants: variants.map((variant) => { const reserved = held.get(variant.id) || 0, available = Math.max(0, variant.stock - reserved); return admin ? { ...variant, reserved, available } : { id: variant.id, label: variant.label, sku: variant.sku, available }; }) })), total, offset, limit, categories: categories.map((row) => row.category) };
