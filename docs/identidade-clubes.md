@@ -2,7 +2,7 @@
 
 Este repositório publica o app **Nacional de Patos**. O perfil `nacional` de `packages/shared/brands.json` define a marca e as cores. O tema escuro usa fundo verde profundo e a aba ativa em verde menta. O tema claro usa fundos claros e a aba ativa em verde floresta. O cartão do jogo e a carteirinha usam verde escuro nos dois temas. O dourado aparece nos detalhes da carteirinha, no aro do escudo e no banner do Ninho do Canário. [Referência visual do Naça Digital](https://clubes-paraiba-digital.netlify.app/nacional)
 
-O escudo da referência é idêntico ao arquivo `apps/mobile/assets/nacional-escudo.png`. O ícone de instalação de fundo verde foi preparado a partir do ícone de 512 px do site. O botão do assistente usa a imagem do Zezito publicada pelo Nacional em `apps/mobile/assets/nacional-canario.png`, com enquadramento no rosto. Os endereços definitivos da API e do site do Sócio Canário são configurados à parte. [Mascote do Nacional](https://nacionalatleticocl.wixsite.com/nacionaldepatos/mascote) · [Guia de deploy](vps-docker.md)
+O escudo da referência é idêntico ao arquivo `apps/mobile/assets/nacional-escudo.png`. O ícone de instalação de fundo verde foi preparado a partir do ícone de 512 px do site. O botão do assistente usa uma ilustração do Zezito com a camisa verde e branca e o escudo do clube em `apps/mobile/assets/nacional-canario.png`. Os endereços definitivos da API e do site do Sócio Canário são configurados à parte. [Mascote do Nacional](https://nacionalatleticocl.wixsite.com/nacionaldepatos/mascote) · [Guia de deploy](vps-docker.md)
 
 | Configuração | Valor |
 | --- | --- |
