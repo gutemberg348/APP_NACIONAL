@@ -62,7 +62,7 @@ function AdminLoginPage({ onOpenApp, loading, bootError, onRetry }: Props) {
       </View>
       <KeyboardAwareScrollView bottomOffset={20} keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, alignItems: 'center', justifyContent: desktop ? 'center' : 'flex-start', paddingHorizontal: desktop ? 32 : 16, paddingTop: 12, paddingBottom: 24 }}>
         <View style={[styles.card, { maxWidth: desktop ? 920 : 460, flexDirection: desktop ? 'row' : 'column', backgroundColor: colors.surface, borderColor: colors.border }]}>
-          <LinearGradient colors={['#77192a', '#41101d']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
+          <LinearGradient colors={[club.dark.cardStart, club.dark.cardMiddle]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
             style={[styles.brandPanel, desktop ? { flex: 0.9, padding: 36 } : { padding: 18 }]}>
             <View style={styles.brandRow}>
               <Crest size={desktop ? 48 : 36} height={desktop ? 48 : 36} />
@@ -70,7 +70,7 @@ function AdminLoginPage({ onOpenApp, loading, bootError, onRetry }: Props) {
             </View>
             {desktop && <View style={{ gap: 22 }}>
               {stations.map(({ name, action, icon: Icon }) => <View key={name} style={styles.station}>
-                <Icon size={23} color="#fff" />
+                <Icon size={23} color={club.dark.onHero} />
                 <View style={{ flex: 1, gap: 3 }}><Text style={styles.stationName}>{name}</Text><Text style={styles.stationAction}>{action}</Text></View>
               </View>)}
             </View>}
@@ -113,8 +113,8 @@ const styles = StyleSheet.create({
   card: { width: '100%', borderWidth: 1, borderRadius: 20, overflow: 'hidden' },
   brandPanel: { justifyContent: 'space-between', gap: 24 },
   brandRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  clubName: { color: '#fff', flexShrink: 1, fontSize: 16, fontWeight: '700' },
+  clubName: { color: club.dark.onHero, flexShrink: 1, fontSize: 16, fontWeight: '700' },
   station: { flexDirection: 'row', alignItems: 'center', gap: 14, borderTopWidth: 1, borderColor: '#ffffff38', paddingTop: 18 },
-  stationName: { color: '#fff', fontSize: 19, lineHeight: 25, fontWeight: '700' },
-  stationAction: { color: '#ffe4e6', fontSize: 13, lineHeight: 19 },
+  stationName: { color: club.dark.onHero, fontSize: 19, lineHeight: 25, fontWeight: '700' },
+  stationAction: { color: club.dark.heroMuted, fontSize: 13, lineHeight: 19 },
 });

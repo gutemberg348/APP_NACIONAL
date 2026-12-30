@@ -350,11 +350,14 @@ function CanarioLauncher({ bottom, reduceMotion, onOpen }: { bottom: number; red
       transform: [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.42] }) }],
     }]} />}
     <Pressable accessibilityRole="button" accessibilityLabel="Conversar com o Canário"
-      onPress={onOpen} style={({ pressed }) => [styles.launcher, { opacity: pressed ? 0.82 : 1 }]}>
-      <LinearGradient colors={['#286445', '#082116']} style={styles.launcherFace}>
-        <Image source={require('../../assets/nacional-canario.png')} accessible={false} style={styles.mascot} resizeMode="contain" />
+      onPress={onOpen} style={({ pressed }) => [styles.launcher, { backgroundColor: colors.cardMiddle, opacity: pressed ? 0.82 : 1 }]}>
+      <LinearGradient colors={[colors.cardStart, colors.cardMiddle]} start={{ x: 0.2, y: 0 }} end={{ x: 0.8, y: 1 }}
+        style={[styles.launcherFace, { borderColor: colors.primary }]}>
+        <Image source={require('../../assets/nacional-canario.png')} accessible={false} style={styles.mascot} resizeMode="contain" fadeDuration={0} />
       </LinearGradient>
-      <View pointerEvents="none" style={[styles.sparkle, { borderColor: colors.background }]}><Sparkles size={12} color="#123527" /></View>
+      <View pointerEvents="none" style={[styles.sparkle, { backgroundColor: colors.primaryStrong, borderColor: colors.cardMiddle }]}>
+        <Sparkles size={12} color={colors.onPrimary} strokeWidth={2} />
+      </View>
     </Pressable>
   </View>;
 }
@@ -385,15 +388,17 @@ function ReportLine({ title, issued, used, revenue }: { title: string; issued: n
   </View>;
 }
 
+const launcherSize = 62;
+const launcherRadius = launcherSize / 2;
 const styles = StyleSheet.create({
-  launcherPosition: { position: 'absolute', right: 16, zIndex: 12, width: 58, height: 58 },
-  launcher: { width: 58, height: 58, borderRadius: 29, elevation: 9, shadowColor: '#000', shadowOpacity: 0.28,
+  launcherPosition: { position: 'absolute', right: 16, zIndex: 12, width: launcherSize, height: launcherSize },
+  launcher: { flex: 1, borderRadius: launcherRadius, elevation: 9, shadowColor: '#000', shadowOpacity: 0.28,
     shadowRadius: 10, shadowOffset: { width: 0, height: 4 } },
-  launcherFace: { flex: 1, borderRadius: 29, borderWidth: 1.5, borderColor: '#86e3ad', alignItems: 'center', justifyContent: 'center' },
-  pulseRing: { borderWidth: 2, borderRadius: 29 },
-  sparkle: { position: 'absolute', top: -3, right: -3, borderWidth: 2, borderRadius: 12, width: 23, height: 23,
-    alignItems: 'center', justifyContent: 'center', backgroundColor: '#f0cd72' },
-  mascot: { width: 46, height: 46 },
+  launcherFace: { flex: 1, borderRadius: launcherRadius, borderWidth: 1.5, overflow: 'hidden', alignItems: 'center' },
+  pulseRing: { borderWidth: 2, borderRadius: launcherRadius },
+  sparkle: { position: 'absolute', bottom: -2, right: -3, borderWidth: 2, borderRadius: 12, width: 23, height: 23,
+    alignItems: 'center', justifyContent: 'center' },
+  mascot: { position: 'absolute', top: -1, width: 61, height: 125 },
   composer: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
   input: { flex: 1, minWidth: 0, minHeight: 46, maxHeight: 112, borderWidth: 1, borderRadius: 12,
     paddingHorizontal: 12, paddingVertical: 10, fontSize: 14, lineHeight: 20, textAlignVertical: 'top' },

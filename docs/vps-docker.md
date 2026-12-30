@@ -70,6 +70,21 @@ sudo certbot renew --cert-name nacional-patos-app --dry-run
 
 Confira a API pública em `GET /health` e `GET /ready`, e o frontend em `/app`, `/acesso/` e `/admin`. Use `curl -fsS https://api.nacionalpatos.com.br/ready` e abra `https://nacionalpatos.com.br/acesso/`. O frontend reescreve as rotas da aplicação estática.
 
+### Instalar o arquivo HTTPS quando o certificado já existe
+
+Use [`deploy/nginx/nacional-https.conf`](../deploy/nginx/nacional-https.conf) para instalar os blocos HTTPS completos. O arquivo redireciona HTTP para HTTPS e encaminha o site e a API para as portas `8180` e `3343`, respectivamente. Confira em `sudo certbot certificates` o certificado que cobre os dois domínios. Se o nome for diferente de `nacional-patos-app`, ajuste `ssl_certificate` e `ssl_certificate_key` nos dois blocos com os caminhos informados pelo Certbot.
+
+Instale o arquivo em `sites-available` e confira com `sudo nginx -T` onde os domínios já estão cadastrados. Se o Certbot tiver criado os blocos do Nacional em `sites-enabled/default`, faça uma cópia desse arquivo fora de `sites-enabled` e retire apenas os blocos exclusivos desses dois domínios do `default`. Se o bootstrap já estiver ativo em `sites-enabled/nacional-patos.conf`, a instalação abaixo substitui o conteúdo dele. Deve haver apenas uma configuração ativa por domínio e porta.
+
+```bash
+sudo install -m 0644 deploy/nginx/nacional-https.conf /etc/nginx/sites-available/nacional-patos.conf
+sudo nano /etc/nginx/sites-available/nacional-patos.conf
+sudo ln -s /etc/nginx/sites-available/nacional-patos.conf /etc/nginx/sites-enabled/nacional-patos.conf
+sudo nginx -t
+```
+
+Execute `ln -s` apenas se o link ainda estiver ausente. Resolva qualquer aviso `conflicting server name` para esses domínios antes de recarregar. Depois rode `sudo systemctl reload nginx`, teste `/ready` e `/acesso/` por HTTPS e valide a renovação com `sudo certbot renew --cert-name NOME_DO_CERTIFICADO --dry-run`.
+
 ## Atualizar
 
 Após atualizar o checkout do Nacional, execute `docker compose up -d --build --wait api web` e confira `docker compose ps`, `/ready` e o painel. Reconstrua o frontend quando mudar `EXPO_PUBLIC_API_URL`, pois a URL entra no bundle. O APK e o IPA exigem seus próprios builds para incorporar a nova URL. [Android](app-android-local.md) · [iOS](app-ios-eas.md)

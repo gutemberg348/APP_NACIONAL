@@ -69,11 +69,19 @@ export function HomeContent({ onTicket, onStadium, onFeature, match, order, demo
       </LinearGradient>
     </Pressable>
     <View style={{ flexDirection: 'row', gap: 8, paddingVertical: 2 }}>{[
-      { icon: CircleDot, label: 'Fan Zone', action: () => onFeature('Fan Zone'), color: '#a6c5f4', background: '#6e91d21a' },
-      { icon: Tv, label: club.tvName, action: () => onFeature(club.tvName), color: colors.primary, background: colors.primarySoft },
-      { icon: Zap, label: 'Modo Estádio', action: onStadium, color: '#c1a9e8', background: '#9275b61c' },
-      { icon: UserPlus, label: 'Indicar', action: () => onFeature('Indicar'), color: '#e3c675', background: '#a98a3c1c' },
-    ].map(({ icon: Icon, label, action, color, background }) => <Pressable key={label} accessibilityRole="button" onPress={action} style={{ flex: 1, alignItems: 'center', gap: 7 }}><View style={{ width: compact ? 46 : 50, height: compact ? 46 : 50, borderRadius: 17, borderWidth: 1, borderColor: colors.border, backgroundColor: isDark ? background : colors.soft, alignItems: 'center', justifyContent: 'center' }}><Icon size={24} color={isDark ? color : colors.primary} strokeWidth={1.7} /></View><Text numberOfLines={2} style={{ textAlign: 'center', fontSize: width <= 360 ? 11 : 13, lineHeight: 19, color: colors.muted }}>{label}</Text></Pressable>)}</View>
+      { icon: CircleDot, label: 'Fan Zone', action: () => onFeature('Fan Zone') },
+      { icon: Tv, label: club.tvName, action: () => onFeature(club.tvName) },
+      { icon: Zap, label: 'Modo Estádio', action: onStadium },
+      { icon: UserPlus, label: 'Indicar', action: () => onFeature('Indicar') },
+    ].map(({ icon: Icon, label, action }) => (
+      <Pressable key={label} accessibilityRole="button" onPress={action}
+        style={({ pressed }) => ({ flex: 1, alignItems: 'center', gap: 7, opacity: pressed ? 0.76 : 1 })}>
+        <View style={{ width: compact ? 46 : 50, height: compact ? 46 : 50, borderRadius: 17, borderWidth: 1, borderColor: colors.brandBorder, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
+          <Icon size={24} color={colors.primary} strokeWidth={1.7} />
+        </View>
+        <Text numberOfLines={2} style={{ textAlign: 'center', fontSize: width <= 360 ? 11 : 13, lineHeight: 19, color: colors.muted }}>{label}</Text>
+      </Pressable>
+    ))}</View>
     <HomeShopPreview onOpen={() => onFeature('Loja')} />
     <Pressable accessibilityRole="button" onPress={() => onFeature(club.schoolName)}>
       <LinearGradient colors={isDark ? ['#32220d', '#211b10'] : ['#fff5df', '#fffaf0']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 15, borderWidth: 1, borderColor: isDark ? '#bc8e3c55' : '#ead5a8', borderRadius: 22 }}>
